@@ -15,12 +15,13 @@ public class OrgDAO {
 
 	/** 指定ユーザーが所属している団体の一覧を取得する */
 	public List<Organization> getOrganizationsForUser(int userId) {
-		String sql = "SELECT o.org_id, o.org_name, om.org_role, o.created_at" +
-				"FROM organization o " +
-				"JOIN org_member om ON o.org_id = om.org_id " +
-				"WHERE om.user_id = ? " +
-				"ORDER BY o.org_name";
-
+		String sql =
+		        "SELECT o.org_id, o.org_name, om.org_role, o.created_at " +
+		        "FROM organization o " +
+		        "JOIN org_member om ON o.org_id = om.org_id " +
+		        "WHERE om.user_id = ? " +
+		        "ORDER BY o.org_name";
+		
 		List<Organization> result = new ArrayList<>();
 
 		try (Connection conn = DBConnection.getConnection();
