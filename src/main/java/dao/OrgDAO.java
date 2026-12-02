@@ -15,22 +15,13 @@ public class OrgDAO {
 
 	/** 指定ユーザーが所属している団体の一覧を取得する */
 	public List<Organization> getOrganizationsForUser(int userId) {
-<<<<<<< HEAD
-		String sql =
-		        "SELECT o.org_id, o.org_name, om.org_role, o.created_at " +
-		        "FROM organization o " +
-		        "JOIN org_member om ON o.org_id = om.org_id " +
-		        "WHERE om.user_id = ? " +
-		        "ORDER BY o.org_name";
-		
-=======
+
 		String sql = "SELECT o.org_id, o.org_name, om.org_role, o.created_at " +
 				"FROM organization o " +
 				"JOIN org_member om ON o.org_id = om.org_id " +
 				"WHERE om.user_id = ? " +
 				"ORDER BY o.org_name";
 
->>>>>>> branch 'main' of https://github.com/Kechapu24/taskapp.git
 		List<Organization> result = new ArrayList<>();
 
 		try (Connection conn = DBConnection.getConnection();
@@ -39,7 +30,9 @@ public class OrgDAO {
 			stmt.setInt(1, userId);
 
 			try (ResultSet rs = stmt.executeQuery()) {
+
 				while (rs.next()) {
+
 					result.add(new Organization(
 							rs.getInt("org_id"),
 							rs.getString("org_name"),
@@ -49,7 +42,10 @@ public class OrgDAO {
 			}
 
 		} catch (SQLException e) {
-			throw new RuntimeException("団体一覧の取得中にDBエラーが発生しました", e);
+
+			throw new RuntimeException(
+					"団体一覧の取得中にDBエラーが発生しました",
+					e);
 		}
 
 		return result;
