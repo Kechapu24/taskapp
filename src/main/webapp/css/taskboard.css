@@ -166,15 +166,6 @@
 	gap: 8px;
 }
 
-.task-card-assignee {
-	min-width: 0;
-	margin: 0;
-
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
 .task-card-actions {
 	display: flex;
 	flex-shrink: 0;

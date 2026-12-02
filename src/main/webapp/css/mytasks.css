@@ -1030,16 +1030,12 @@ body.dark-theme .assigned-task-modal-content {
 body.dark-theme .modal-content h3,
 body.dark-theme .assigned-task-modal-header h2,
 body.dark-theme .assigned-task-modal-body,
-body.dark-theme .modal-form-group label,
-body.dark-theme .assigned-task-modal-content .edit-form label {
+body.dark-theme .modal-form-group label {
     color: var(--ui-text);
 }
 
 body.dark-theme .modal-form-group input,
-body.dark-theme .modal-form-group select,
-body.dark-theme .assigned-task-modal-content .edit-form input,
-body.dark-theme .assigned-task-modal-content .edit-form textarea,
-body.dark-theme .assigned-task-modal-content .edit-form select {
+body.dark-theme .modal-form-group select {
     background-color: var(--ui-input);
     color: var(--ui-text);
     border-color: var(--ui-border);
