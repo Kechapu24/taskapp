@@ -242,6 +242,14 @@
 
 		if (event.key !== "Escape") return;
 
+		const tagDialog = document.getElementById(
+			"sharedTagEditDialog"
+		);
+
+		if (tagDialog && tagDialog.open) {
+			return;
+		}
+
 		const overlay = document.getElementById(
 			"sharedTaskModal"
 		);

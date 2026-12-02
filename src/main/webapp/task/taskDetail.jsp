@@ -311,14 +311,8 @@ if (rawTagIds != null && !rawTagIds.isEmpty()) {
 
 				<button type="button" class="detail-tag-chip"
 					style="background-color:<%=tagColor%>;"
-					onclick="
-								event.stopPropagation();
-								openTagColorModal(
-									'<%=tagId%>',
-									'<%=tagName%>',
-									'<%=tagColor%>'
-								);
-							">
+					onclick="event.stopPropagation();
+         openTagEditModal(this, <%=tagId%>, '<%=tagColor%>');">
 
 					<%=tagName%>
 
