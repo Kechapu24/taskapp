@@ -421,14 +421,6 @@
 					modalBody.innerHTML = source.innerHTML;
 					modalOverlay.style.display = "flex";
 
-					const editForm = modalBody.querySelector(
-						    "form.edit-form"
-						);
-
-						if (editForm) {
-						    refreshTaskAssigneeEditor(editForm);
-						}
-
 					closeAllTaskMenus();
 				}
 
@@ -979,59 +971,6 @@
     );
 
 })();
-</script>
-
-
-			<script>
-function openTagEditModal(button, tagId, currentColor) {
-	const modalOverlay = document.getElementById("modalOverlay");
-	const modalTitle = document.getElementById("modalTitle");
-	const modalBody = document.getElementById("modalBody");
-	const tagName = button.textContent.trim();
-
-	modalTitle.textContent = "タグ編集";
-
-	modalBody.innerHTML = `
-		<form class="tag-edit-form" method="post"
-			action="<%=request.getContextPath()%>/task/tagColorUpdate.jsp">
-
-			<input type="hidden" name="tag_id">
-
-			<div class="tag-edit-preview-row">
-				<span>プレビュー</span>
-				<span class="tag-edit-preview"></span>
-			</div>
-
-			<label>タグ名</label>
-			<input type="text" name="tag_name" maxlength="50" required>
-
-			<label>カラー</label>
-			<input type="color" name="color" class="tag-color-picker">
-
-			<button type="submit" class="modal-submit-btn custom-theme-accent">保存</button>
-		</form>
-	`;
-
-	const form = modalBody.querySelector(".tag-edit-form");
-	const nameInput = form.querySelector('[name="tag_name"]');
-	const colorInput = form.querySelector('[name="color"]');
-	const preview = form.querySelector(".tag-edit-preview");
-
-	form.querySelector('[name="tag_id"]').value = tagId;
-	nameInput.value = tagName;
-	colorInput.value = currentColor;
-
-	function updatePreview() {
-		preview.textContent = nameInput.value || "タグ";
-		preview.style.backgroundColor = colorInput.value;
-	}
-
-	nameInput.addEventListener("input", updatePreview);
-	colorInput.addEventListener("input", updatePreview);
-	updatePreview();
-
-	modalOverlay.style.display = "flex";
-}
 </script>
 
 		</main>

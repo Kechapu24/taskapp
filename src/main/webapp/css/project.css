@@ -761,27 +761,13 @@
 	color: #333;
 }
 
-.modal-form-group input[type="text"], .modal-form-group input[type="date"],
-	.modal-form-group select, .modal-form-group textarea {
+.modal-form-group input[type="text"] {
 	width: 100%;
 	padding: 10px;
 	box-sizing: border-box;
 	border: 1px solid #ccc;
 	border-radius: 6px;
 	font-size: 14px;
-}
-
-.modal-form-group textarea {
-	resize: vertical;
-}
-
-.modal-row {
-	display: flex;
-	gap: 15px;
-}
-
-.modal-row .modal-form-group {
-	flex: 1;
 }
 
 .modal-actions {
@@ -942,10 +928,7 @@ body.dark-theme .bottom-task-header {
 
 /* 入力欄 */
 .sort-select,
-.modal-form-group input[type="text"],
-.modal-form-group input[type="date"],
-.modal-form-group select,
-.modal-form-group textarea {
+.modal-form-group input[type="text"] {
     background-color: var(--ui-input);
     color: var(--ui-text);
     border-color: var(--ui-border);

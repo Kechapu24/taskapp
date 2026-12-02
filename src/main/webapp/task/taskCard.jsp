@@ -39,26 +39,6 @@ orgRoleNames.put("member", "メンバー");
 
 pageContext.setAttribute("orgRoleNames", orgRoleNames);
 
-StringBuilder currentAssigneeIds = new StringBuilder();
-
-if (currentAssignees != null) {
-
-	for (Map<String, Object> assignee : currentAssignees) {
-
-		Object userId = assignee.get("userId");
-
-		if (userId instanceof Number) {
-
-	if (currentAssigneeIds.length() > 0) {
-		currentAssigneeIds.append(",");
-	}
-
-	currentAssigneeIds.append(
-			((Number) userId).intValue());
-		}
-	}
-}
-
 @SuppressWarnings("unchecked")
 List<Map<String, Object>> tagOptions = (List<Map<String, Object>>) request.getAttribute("tagOptions");
 

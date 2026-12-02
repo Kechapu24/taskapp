@@ -170,3 +170,77 @@ function removeTagChip(button) {
 
 	button.closest(".selected-tag").remove();
 }
+
+
+function openTagEditModal(button, tagId, currentColor) {
+
+    const dialog = document.getElementById(
+        "sharedTagEditDialog"
+    );
+
+    if (!dialog || !button) {
+        return;
+    }
+
+    const form = dialog.querySelector(".tag-edit-form");
+
+    const nameInput = form.querySelector(
+        '[name="tag_name"]'
+    );
+
+    const colorInput = form.querySelector(
+        '[name="color"]'
+    );
+
+    const preview = form.querySelector(
+        ".tag-edit-preview"
+    );
+
+    form.querySelector('[name="tag_id"]').value = tagId;
+
+    nameInput.value = button.textContent.trim();
+    colorInput.value = currentColor;
+
+    const pageName = window.location.pathname
+        .split("/")
+        .pop();
+
+    const returnTo =
+        pageName === "projects.jsp"
+            ? "projects"
+            : pageName === "mytasks.jsp"
+                ? "mytasks"
+                : "taskboard";
+
+    form.querySelector('[name="return_to"]').value =
+        returnTo;
+
+    function updatePreview() {
+        preview.textContent =
+            nameInput.value || "タグ";
+
+        preview.style.backgroundColor =
+            colorInput.value;
+    }
+
+    nameInput.oninput = updatePreview;
+    colorInput.oninput = updatePreview;
+
+    updatePreview();
+
+    if (!dialog.open) {
+        dialog.showModal();
+    }
+}
+
+function closeTagEditModal() {
+
+    const dialog = document.getElementById(
+        "sharedTagEditDialog"
+    );
+
+    if (dialog && dialog.open) {
+        dialog.close();
+    }
+}
+

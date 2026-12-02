@@ -36,9 +36,19 @@
 			return;
 		}
 
-		const template = document.getElementById(
-			"assignee-project-" + projectId
+		const templateId = "assignee-project-" + projectId;
+
+		const modalBody = document.getElementById(
+			"sharedTaskModalBody"
 		);
+
+		const template =
+			(modalBody
+				? Array.from(
+					modalBody.querySelectorAll("template")
+				).find(item => item.id === templateId)
+				: null)
+			|| document.getElementById(templateId);
 
 		if (!template) {
 			mount.textContent =
@@ -231,6 +241,14 @@
 	document.addEventListener("keydown", function(event) {
 
 		if (event.key !== "Escape") return;
+
+		const tagDialog = document.getElementById(
+			"sharedTagEditDialog"
+		);
+
+		if (tagDialog && tagDialog.open) {
+			return;
+		}
 
 		const overlay = document.getElementById(
 			"sharedTaskModal"
