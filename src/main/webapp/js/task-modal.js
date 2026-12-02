@@ -36,9 +36,19 @@
 			return;
 		}
 
-		const template = document.getElementById(
-			"assignee-project-" + projectId
+		const templateId = "assignee-project-" + projectId;
+
+		const modalBody = document.getElementById(
+			"sharedTaskModalBody"
 		);
+
+		const template =
+			(modalBody
+				? Array.from(
+					modalBody.querySelectorAll("template")
+				).find(item => item.id === templateId)
+				: null)
+			|| document.getElementById(templateId);
 
 		if (!template) {
 			mount.textContent =
