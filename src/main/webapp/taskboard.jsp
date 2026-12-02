@@ -421,14 +421,6 @@
 					modalBody.innerHTML = source.innerHTML;
 					modalOverlay.style.display = "flex";
 
-					const editForm = modalBody.querySelector(
-						    "form.edit-form"
-						);
-
-						if (editForm) {
-						    refreshTaskAssigneeEditor(editForm);
-						}
-
 					closeAllTaskMenus();
 				}
 

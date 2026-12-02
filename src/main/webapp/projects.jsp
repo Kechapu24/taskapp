@@ -27,19 +27,9 @@ if (action != null) {
 
 	String pId = request.getParameter("projectId");
 
-	String sql = "SELECT " + "t.task_id, " + "t.task_name, " + "t.status, " + "t.priority, "
-			+ "TO_CHAR(t.start_date, 'YYYY-MM-DD') AS fmt_start_date, "
-			+ "TO_CHAR(t.due_date, 'YYYY-MM-DD') AS fmt_due_date, " + "t.description, "
-
-			// 旧フォームとの互換用：先頭の担当者ID
-			+ "(SELECT MIN(ta.user_id) " + " FROM task_assignee ta "
-			+ " WHERE ta.task_id = t.task_id) AS user_id, "
-
-			// 複数担当者のIDをカンマ区切りで取得
-			+ "COALESCE((" + " SELECT string_agg(ta.user_id::text, ',' ORDER BY ta.user_id) "
-			+ " FROM task_assignee ta " + " WHERE ta.task_id = t.task_id" + "), '') AS assignee_ids "
-
-			+ "FROM task t " + "JOIN project p ON p.project_id = t.project_id " + "WHERE t.project_id = ? "
+	String sql = "SELECT t.task_id, " + "t.task_name, " + "t.status, "
+			+ "TO_CHAR(t.due_date, 'YYYY-MM-DD') AS fmt_due_date " + "FROM task t "
+			+ "JOIN project p ON p.project_id = t.project_id " + "WHERE t.project_id = ? "
 			+ (activeOrgId == null
 					? "AND p.user_id = ? AND p.org_id IS NULL "
 					: "AND p.org_id = ? AND p.user_id IS NULL ")
@@ -56,21 +46,12 @@ if (action != null) {
 		int taskId = rs.getInt("task_id");
 		String taskName = rs.getString("task_name");
 		String status = rs.getString("status");
-		String priority = rs.getString("priority");
-		String startDate = rs.getString("fmt_start_date");
 		String dueDate = rs.getString("fmt_due_date");
-		String description = rs.getString("description");
 
-		if (startDate == null)
-			startDate = "";
 		if (dueDate == null)
 			dueDate = "";
-		if (description == null)
-			description = "";
 		if (status == null)
 			status = "未着手";
-		if (priority == null)
-			priority = "中";
 
 		String dateStr = dueDate;
 		if (!dateStr.isEmpty()) {
@@ -78,10 +59,6 @@ if (action != null) {
 		}
 
 		boolean isChecked = "完了".equals(status);
-
-		// 編集用にエスケープ処理
-		String escapedTaskName = taskName.replace("\"", "&quot;").replace("'", "\\'");
-		String escapedDesc = description.replace("\"", "&quot;").replace("\n", "\\n").replace("\r", "");
 
 		out.print("<div class='horizontal-task-card'>");
 		out.print("<div class='htc-left'>");

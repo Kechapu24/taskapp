@@ -296,7 +296,6 @@ return;
 // ==========================================
 
 List<Map<String, Object>> assignedTasks = new ArrayList<>();
-List<Map<String, Object>> tagOptions = new ArrayList<>();
 
 String assignedTaskError = null;
 
@@ -308,10 +307,6 @@ myTaskFilter.setUserId(String.valueOf(loginUserId));
 TaskDAO taskDAO = new TaskDAO();
 
 assignedTasks = taskDAO.getTasksForBoard(loginUserId, activeOrgId, myTaskFilter);
-
-tagOptions = taskDAO.getTagOptionsForBoard(loginUserId, activeOrgId);
-
-request.setAttribute("tagOptions", tagOptions);
 
 } catch (Exception e) {
 
@@ -403,11 +398,7 @@ LocalDate todayForDeadline = LocalDate.now(ZoneId.of("Asia/Tokyo"));
 
 							String projectName = task.get("projectName") == null ? "プロジェクト未設定" : String.valueOf(task.get("projectName"));
 
-							String description = task.get("description") == null ? "" : String.valueOf(task.get("description"));
-
 							String status = task.get("status") == null ? "未設定" : String.valueOf(task.get("status"));
-
-							String priority = task.get("priority") == null ? "未設定" : String.valueOf(task.get("priority"));
 
 							String assignees = task.get("assignees") == null ? "未設定" : String.valueOf(task.get("assignees"));
 
@@ -422,10 +413,6 @@ LocalDate todayForDeadline = LocalDate.now(ZoneId.of("Asia/Tokyo"));
 							Object dueDateObject = task.get("dueDate");
 
 							String dueDateText = formatTaskDate(dueDateObject);
-
-							String startDateValue = task.get("startDate") == null ? "" : String.valueOf(task.get("startDate"));
-
-							String dueDateValue = dueDateObject == null ? "" : String.valueOf(dueDateObject);
 
 							// 状態に応じたカード左端の色
 							String statusClass = "status-todo";
