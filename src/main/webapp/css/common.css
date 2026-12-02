@@ -75,7 +75,7 @@ body.dark-theme .content-header {
 }
 
 .sidebar-brand {
-	font-size: 22px;
+	font-size: 20px;
 	font-weight: bold;
 	text-align: center;
 	margin-bottom: 20px;
@@ -83,6 +83,13 @@ body.dark-theme .content-header {
 
 .sidebar-menu {
 	list-style: none;
+}
+
+/* サイドバーメニューの区切り線 */
+.sidebar-divider {
+    border-top: 1px solid currentColor;
+    opacity: 0.25;
+    margin: 8px 16px;
 }
 
 .sidebar-menu .menu-item a {
@@ -534,12 +541,6 @@ body .modal-overlay {
 /* =========================================
    開発情報：サイドバーボタン
    ========================================= */
-
-.sidebar-dev {
-    margin-top: 12px;
-    padding-top: 8px;
-    border-top: 1px solid var(--ui-border);
-}
 
 .sidebar-dev-button {
     display: flex;

@@ -14,37 +14,72 @@
 		if (isLogin) {
 		%>
 
-		<li class="menu-item ${currentPage == 'index' ? 'active' : ''}">
-			<a href="index.jsp">ダッシュボード</a>
-		</li>
-
-		<li class="menu-item ${currentPage == 'projects' ? 'active' : ''}">
-			<a href="projects.jsp">プロジェクト一覧</a>
-		</li>
-
 		<li class="menu-item ${currentPage == 'taskboard' ? 'active' : ''}">
 			<a href="taskboard.jsp">タスクボード</a>
 		</li>
 
-		<li class="menu-item ${currentPage == 'settings' ? 'active' : ''}">
-			<a href="settings.jsp">設定</a>
+		<li class="menu-item ${currentPage == 'projects' ? 'active' : ''}">
+			<a href="projects.jsp">プロジェクト</a>
 		</li>
 
 		<li class="menu-item ${currentPage == 'mytasks' ? 'active' : ''}">
 			<a href="mytasks.jsp">マイタスク</a>
 		</li>
 
+		<li class="menu-item ${currentPage == 'index' ? 'active' : ''}">
+			<a href="calendar.jsp">カレンダー</a>
+		</li>
+
+		<li class="menu-item ${currentPage == 'chat' ? 'active' : ''}"><a
+			href="chatRoom">チャット</a></li>
+
 		<li
 			class="menu-item ${currentPage == 'notifications' ? 'active' : ''}">
-			<a href="notifications.jsp">通知センター</a>
+			<a href="notifications.jsp">通知</a>
 		</li>
-		
-		<li class="menu-item ${currentPage == 'chat' ? 'active' : ''}">
-    <a href="chatRoom">チャット</a>
-        </li>
+
+		<li class="sidebar-divider" aria-hidden="true"></li>
+
+		<li class="menu-item ${currentPage == 'settings' ? 'active' : ''}">
+			<a href="settings.jsp">設定</a>
+		</li>
 
 		<li class="menu-item ${currentPage == 'logs' ? 'active' : ''}"><a
 			href="admin.jsp">管理</a></li>
+
+		<li class="sidebar-divider" aria-hidden="true"></li>
+
+		<!-- 開発情報メニュー -->
+		<li class="sidebar-dev">
+			<button type="button" id="devMenuButton" class="sidebar-dev-button"
+				aria-expanded="false" aria-controls="devMenuPopup">
+				<span>開発情報</span> <span aria-hidden="true">›</span>
+			</button>
+
+			<!-- サイドバー右側に開くメニュー -->
+			<div id="devMenuPopup" class="sidebar-dev-popup" aria-label="開発情報"
+				hidden>
+
+				<h3>開発情報</h3>
+
+				<div class="sidebar-dev-section">
+					<p class="sidebar-dev-heading">開発資料</p>
+
+					<a href="member/Higashi/docs.jsp"> 資料・マニュアル </a> <a
+						href="https://github.com/Kechapu24/taskapp" target="_blank"
+						rel="noopener noreferrer"> ソースコード（GitHub） </a>
+				</div>
+
+				<div class="sidebar-dev-section">
+					<p class="sidebar-dev-heading">開発メンバー</p>
+
+					<a href="member/sakata/Sakata.jsp">坂田</a> <a
+						href="member/Shimizu.jsp">清水</a> <a
+						href="member/Higashi/Higashi.jsp">東</a> <a
+						href="member/Miyazaki/Miyazaki.jsp">宮崎</a>
+				</div>
+			</div>
+		</li>
 
 		<%
 		} else {
@@ -57,38 +92,6 @@
 		%>
 
 	</ul>
-
-	<!-- 開発情報メニュー -->
-	<div class="sidebar-dev">
-		<button type="button" id="devMenuButton" class="sidebar-dev-button"
-			aria-expanded="false" aria-controls="devMenuPopup">
-			<span>開発情報</span> <span aria-hidden="true">›</span>
-		</button>
-
-		<!-- サイドバー右側に開くメニュー -->
-		<div id="devMenuPopup" class="sidebar-dev-popup" aria-label="開発情報"
-			hidden>
-
-			<h3>開発情報</h3>
-
-			<div class="sidebar-dev-section">
-				<p class="sidebar-dev-heading">開発資料</p>
-
-				<a href="member/Higashi/docs.jsp"> 資料・マニュアル </a> <a
-					href="https://github.com/Kechapu24/taskapp" target="_blank"
-					rel="noopener noreferrer"> ソースコード（GitHub） </a>
-			</div>
-
-			<div class="sidebar-dev-section">
-				<p class="sidebar-dev-heading">開発メンバー</p>
-
-				<a href="member/sakata/Sakata.jsp">坂田</a> <a
-					href="member/Shimizu.jsp">清水</a> <a
-					href="member/Higashi/Higashi.jsp">東</a> <a
-					href="member/Miyazaki/Miyazaki.jsp">宮崎</a>
-			</div>
-		</div>
-	</div>
 
 
 	<%-- サイドバーの最下部に、常にユーザー表示を出す
