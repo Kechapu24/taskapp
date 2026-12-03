@@ -125,9 +125,9 @@ body.dark-theme .content-header {
 
 /* サイドバー */
 .sidebar {
-	width: 220px;
-	min-width: 220px;
-	flex: 0 0 220px;
+	width: 210px;
+	min-width: 210px;
+	flex: 0 0 210px;
 	position: sticky;
 	top: 0;
 	height: 100vh;
@@ -139,6 +139,11 @@ body.dark-theme .content-header {
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
+	
+	transition:
+    width 180ms ease,
+    min-width 180ms ease,
+    flex-basis 180ms ease;
 }
 
 .sidebar-brand {
@@ -156,6 +161,8 @@ body.dark-theme .content-header {
 
 .sidebar-brand-label {
 	white-space: nowrap;
+	min-width: 0;
+    overflow: hidden;
 }
 
 /* 開閉ボタン */
@@ -219,6 +226,8 @@ body.custom-theme .sidebar-toggle:hover {
 	border-radius: 8px;
 }
 
+/* 開発情報ボタン */
+
 .sidebar-dev-button {
 	display: flex;
 	justify-content: space-between;
@@ -232,6 +241,11 @@ body.custom-theme .sidebar-toggle:hover {
 	font: inherit;
 	cursor: pointer;
 	text-align: left;
+}
+
+.sidebar-dev-button:hover,
+.sidebar-dev-button[aria-expanded="true"] {
+	background-color: var(--ui-sidebar-hover);
 }
 
 .sidebar-menu .menu-item.active a,
@@ -291,15 +305,15 @@ body.custom-theme .sidebar-toggle:hover {
 
 /* 開閉ボタンを中央に配置 */
 .sidebar.is-collapsed .sidebar-brand {
-	justify-content: center;
-	padding: 0;
+    justify-content: flex-end;
+    padding: 0 18px 0 0;
 }
 
 /* メニューアイコンを中央に配置 */
 .sidebar.is-collapsed .sidebar-menu .menu-item a,
 .sidebar.is-collapsed .sidebar-dev-button {
-	justify-content: center;
-	padding: 0;
+    justify-content: flex-start;
+    padding: 0 17px;
 }
 
 /* 開閉アイコンの切り替え */
@@ -663,7 +677,15 @@ body .org-switcher select {
 
 /* サイドバーと同じカラー */
 body.custom-theme .user-badge {
-	background-color: var(--custom-bg-color);
+    background-color: var(--custom-bg-color);
+
+    border-top-color: color-mix(
+        in srgb,
+        var(--custom-bg-color) 75%,
+        var(--custom-text-color) 25%
+    );
+
+    border-right: none;
 }
 
 /* ユーザーボタン */
@@ -711,30 +733,6 @@ body .modal-overlay {
 	z-index: 2000;
 }
 
-
-
-/* =========================================
-   開発情報：サイドバーボタン
-   ========================================= */
-
-.sidebar-dev-button {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	width: 100%;
-	padding: 12px 20px;
-	background: transparent;
-	color: var(--ui-sidebar-text);
-	border: none;
-	font: inherit;
-	cursor: pointer;
-	text-align: left;
-}
-
-.sidebar-dev-button:hover,
-.sidebar-dev-button[aria-expanded="true"] {
-	background-color: var(--ui-sidebar-hover);
-}
 
 /* =========================================
    開発情報：右側のポップアップ
