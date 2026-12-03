@@ -1,4 +1,5 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+	pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*"%>
 <%@ page import="model.User"%>
 <%@ page import="util.DBConnection"%>
@@ -16,10 +17,19 @@ String tagIdStr = request.getParameter("tag_id");
 String tagName = request.getParameter("tag_name");
 String color = request.getParameter("color");
 
+String returnTo = request.getParameter("return_to");
+
+String returnPath =
+    "projects".equals(returnTo)
+        ? "/projects.jsp"
+        : "mytasks".equals(returnTo)
+            ? "/mytasks.jsp"
+            : "/taskboard.jsp";
+
 if (tagIdStr == null || !tagIdStr.matches("\\d+")
 		|| tagName == null || tagName.trim().isEmpty() || tagName.trim().length() > 50
 		|| color == null || !color.matches("^#[0-9A-Fa-f]{6}$")) {
-	response.sendRedirect(request.getContextPath() + "/taskboard.jsp");
+	response.sendRedirect(request.getContextPath() + returnPath);
 	return;
 }
 
@@ -55,13 +65,15 @@ try (Connection conn = DBConnection.getConnection();
 } catch (SQLException e) {
 	if ("23505".equals(e.getSQLState())) {
 %>
-		<p style="color:red;">同じ名前のタグがすでに存在します。</p>
-		<p><a href="<%=request.getContextPath()%>/taskboard.jsp">タスクボードへ戻る</a></p>
+<p style="color: red;">同じ名前のタグがすでに存在します。</p>
+<p>
+	<a href="<%=request.getContextPath() + returnPath%>">元の画面へ戻る</a>
+</p>
 <%
 		return;
 	}
 	throw e;
 }
 
-response.sendRedirect(request.getContextPath() + "/taskboard.jsp");
+response.sendRedirect(request.getContextPath() + returnPath);
 %>

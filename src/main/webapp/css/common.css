@@ -7,6 +7,70 @@
 	box-sizing: border-box;
 }
 
+/* =========================================
+   共通スクロールバー
+   ========================================= */
+
+/* スクロールバーのサイズ */
+*::-webkit-scrollbar {
+	width: 6px;
+	height: 6px;
+}
+
+/* スクロールバーの背景 */
+*::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+/* スクロールバーのつまみ */
+*::-webkit-scrollbar-thumb {
+	background-color: color-mix(in srgb,
+			currentColor 25%,
+			transparent);
+	border-radius: 10px;
+}
+
+/* ホバー時 */
+*::-webkit-scrollbar-thumb:hover {
+	background-color: color-mix(in srgb,
+			currentColor 30%,
+			transparent);
+}
+
+/* 上下・左右の矢印を非表示 */
+*::-webkit-scrollbar-button {
+	display: none;
+	width: 0;
+	height: 0;
+}
+
+/* 縦横のスクロールバーが交差する部分 */
+*::-webkit-scrollbar-corner {
+	background: transparent;
+}
+
+/* ダークテーマ時のページ全体のスクロールバー */
+html:has(body.dark-theme)::-webkit-scrollbar-thumb {
+	background-color: rgba(255, 255, 255, 0.3);
+}
+
+html:has(body.dark-theme)::-webkit-scrollbar-thumb:hover {
+	background-color: rgba(255, 255, 255, 0.5);
+}
+
+/* カスタムテーマのサイドバースクロールバー */
+body.custom-theme .sidebar::-webkit-scrollbar-thumb {
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 80%,
+			var(--custom-text-color) 20%);
+}
+
+body.custom-theme .sidebar::-webkit-scrollbar-thumb:hover {
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 65%,
+			var(--custom-text-color) 35%);
+}
+
 /* ヘッダー */
 .content-header {
 	display: flex;
@@ -17,7 +81,7 @@
 
 /* ダークモードのヘッダー背景を独立させる */
 body.dark-theme .content-header {
-    background-color: var(--ui-header-bg);
+	background-color: var(--ui-header-bg);
 }
 
 .page-title {
@@ -61,40 +125,204 @@ body.dark-theme .content-header {
 
 /* サイドバー */
 .sidebar {
-	width: 220px;
-	min-width: 220px;
-	flex: 0 0 220px;
+	width: 210px;
+	min-width: 210px;
+	flex: 0 0 210px;
 	position: sticky;
-    top: 0;
-    height: 100vh;
-    align-self: flex-start;
+	top: 0;
+	height: 100vh;
+	align-self: flex-start;
 	background-color: #34495e;
 	color: white;
-	padding: 20px 0;
-	overflow-y: auto;
+	padding: 20px 0 0;
+
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	
+	transition:
+    width 180ms ease,
+    min-width 180ms ease,
+    flex-basis 180ms ease;
 }
 
 .sidebar-brand {
-	font-size: 22px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+
+	font-size: 20px;
 	font-weight: bold;
-	text-align: center;
+
+	padding: 0 8px 0 20px;
 	margin-bottom: 20px;
+	flex-shrink: 0;
+}
+
+.sidebar-brand-label {
+	white-space: nowrap;
+	min-width: 0;
+    overflow: hidden;
+}
+
+/* 開閉ボタン */
+.sidebar-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+	width: 36px;
+	height: 36px;
+	flex-shrink: 0;
+
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+	background-color: var(--ui-sidebar-hover);
+}
+
+body.custom-theme .sidebar-toggle:hover {
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 80%,
+			var(--custom-text-color) 20%);
+}
+
+/* 通常時は展開アイコンを非表示 */
+.sidebar-toggle .icon-expand {
+	display: none;
 }
 
 .sidebar-menu {
 	list-style: none;
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+}
+
+/* メニュー項目の外側の余白 */
+.sidebar-menu>.menu-item,
+.sidebar-dev {
+	padding: 2px 8px;
+}
+
+/* サイドバーメニューの区切り線 */
+.sidebar-divider {
+	border-top: 1px solid currentColor;
+	opacity: 0.25;
+	margin: 8px 16px;
 }
 
 .sidebar-menu .menu-item a {
 	display: block;
-	padding: 12px 20px;
+	padding: 10px 12px;
 	color: white;
 	text-decoration: none;
+	border-radius: 8px;
+}
+
+/* 開発情報ボタン */
+
+.sidebar-dev-button {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	width: 100%;
+	padding: 10px 12px;
+	background: transparent;
+	color: var(--ui-sidebar-text);
+	border: none;
+	border-radius: 8px;
+	font: inherit;
+	cursor: pointer;
+	text-align: left;
+}
+
+.sidebar-dev-button:hover,
+.sidebar-dev-button[aria-expanded="true"] {
+	background-color: var(--ui-sidebar-hover);
 }
 
 .sidebar-menu .menu-item.active a,
 .sidebar-menu .menu-item a:hover {
 	background-color: #2c3e50;
+}
+
+/* サイドバー共通アイコン */
+.sidebar-icon {
+	width: 22px;
+	height: 22px;
+	flex-shrink: 0;
+
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* メニュー内のアイコンと文字 */
+.sidebar-menu .menu-item a,
+.sidebar-dev-button {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 12px;
+	height: 43px;
+	padding: 0 12px;
+	line-height: 1.25;
+}
+
+.sidebar-label {
+	white-space: nowrap;
+}
+
+.sidebar-dev-arrow {
+	margin-left: auto;
+}
+
+/* =========================================
+   サイドバー折りたたみ表示
+   ========================================= */
+
+.sidebar.is-collapsed {
+	width: 72px;
+	min-width: 72px;
+	flex: 0 0 72px;
+}
+
+/* タイトル・メニュー名を非表示 */
+.sidebar.is-collapsed .sidebar-brand-label,
+.sidebar.is-collapsed .sidebar-label,
+.sidebar.is-collapsed .sidebar-dev-arrow {
+	display: none;
+}
+
+/* 開閉ボタンを中央に配置 */
+.sidebar.is-collapsed .sidebar-brand {
+    justify-content: flex-end;
+    padding: 0 18px 0 0;
+}
+
+/* メニューアイコンを中央に配置 */
+.sidebar.is-collapsed .sidebar-menu .menu-item a,
+.sidebar.is-collapsed .sidebar-dev-button {
+    justify-content: flex-start;
+    padding: 0 17px;
+}
+
+/* 開閉アイコンの切り替え */
+.sidebar.is-collapsed .icon-collapse {
+	display: none;
+}
+
+.sidebar.is-collapsed .icon-expand {
+	display: block;
 }
 
 /* メインコンテンツ */
@@ -148,7 +376,7 @@ body.dark-theme .content-header {
    テーマ変更用のスタイル
    ========================================= */
 
-body.dark-theme .main-content{
+body.dark-theme .main-content {
 	background: #333;
 	color: #fff;
 }
@@ -176,91 +404,91 @@ body.font-large {
 
 /* ライトモード（標準） */
 body {
-    --ui-bg: #ffffff;
-    --ui-surface: #ffffff;
-    --ui-card: #ffffff;
-    --ui-column: #f6f6f6;
-    --ui-text: #333333;
-    --ui-muted: #666666;
-    --ui-border: #dddddd;
-    --ui-hover: #eeeeee;
-    --ui-selected: #ededed;
-    --ui-input: #ffffff;
+	--ui-bg: #ffffff;
+	--ui-surface: #ffffff;
+	--ui-card: #ffffff;
+	--ui-column: #f6f6f6;
+	--ui-text: #333333;
+	--ui-muted: #666666;
+	--ui-border: #dddddd;
+	--ui-hover: #eeeeee;
+	--ui-selected: #ededed;
+	--ui-input: #ffffff;
 
-    --ui-sidebar: #34495e;
-    --ui-sidebar-hover: #2c3e50;
-    --ui-sidebar-text: #ffffff;
+	--ui-sidebar: #34495e;
+	--ui-sidebar-hover: #2c3e50;
+	--ui-sidebar-text: #ffffff;
 }
 
 /* ダークモード */
 body.dark-theme {
-    --ui-bg: #171717;
-    --ui-header-bg: #171717;
+	--ui-bg: #171717;
+	--ui-header-bg: #171717;
 
-    --ui-surface: #303030;
-    --ui-card: #303030;
-    --ui-column: #212121;
+	--ui-surface: #303030;
+	--ui-card: #303030;
+	--ui-column: #212121;
 
-    --ui-text: #ffffff;
-    --ui-muted: #cdcdcd;
-    --ui-border: #ffffff26;
+	--ui-text: #ffffff;
+	--ui-muted: #cdcdcd;
+	--ui-border: #ffffff26;
 
-    --ui-hover: #414141;
-    --ui-selected: #414141;
-    --ui-input: #303030;
+	--ui-hover: #414141;
+	--ui-selected: #414141;
+	--ui-input: #303030;
 
-    --ui-sidebar: #171717;
-    --ui-sidebar-hover: #2f2f2f;
-    --ui-sidebar-text: #ffffff;
+	--ui-sidebar: #171717;
+	--ui-sidebar-hover: #2f2f2f;
+	--ui-sidebar-text: #ffffff;
 }
 
 /* ダークモード：サイドバー右端の境界線 */
 body.dark-theme .sidebar {
-    box-shadow: inset -1px 0 0 #404040;
+	box-shadow: inset -1px 0 0 #404040;
 }
 
 body.dark-theme .footer {
-    box-shadow: inset 0 1px 0 0 #404040;
+	box-shadow: inset 0 1px 0 0 #404040;
 }
 
 /* 共通レイアウトへ反映 */
 .main-content,
 body.dark-theme .main-content,
 body.custom-theme .main-content {
-    background-color: var(--ui-bg);
-    color: var(--ui-text);
+	background-color: var(--ui-bg);
+	color: var(--ui-text);
 }
 
 .content-header,
 body.custom-theme .content-header {
-    background-color: var(--ui-bg);
-    color: var(--ui-text);
-    border-bottom-color: var(--ui-border);
+	background-color: var(--ui-bg);
+	color: var(--ui-text);
+	border-bottom-color: var(--ui-border);
 }
 
 .sidebar,
 .footer {
-    background-color: var(--ui-sidebar);
-    color: var(--ui-sidebar-text);
+	background-color: var(--ui-sidebar);
+	color: var(--ui-sidebar-text);
 }
 
 .sidebar-menu .menu-item a {
-    color: var(--ui-sidebar-text);
+	color: var(--ui-sidebar-text);
 }
 
 .sidebar-menu .menu-item.active a,
 .sidebar-menu .menu-item a:hover {
-    background-color: var(--ui-sidebar-hover);
+	background-color: var(--ui-sidebar-hover);
 }
 
 .search-input {
-    background-color: var(--ui-input);
-    color: var(--ui-text);
-    border-color: var(--ui-border);
+	background-color: var(--ui-input);
+	color: var(--ui-text);
+	border-color: var(--ui-border);
 }
 
 .search-input::placeholder {
-    color: var(--ui-muted);
+	color: var(--ui-muted);
 }
 
 
@@ -271,74 +499,62 @@ body.custom-theme .content-header {
 
 /* サイドバー：選択した色をそのまま使用 */
 body.custom-theme .sidebar {
-    background-color: var(--custom-bg-color);
-    color: var(--custom-text-color);
+	background-color: var(--custom-bg-color);
+	color: var(--custom-text-color);
 }
 
 /* ヘッダー・フッター：選択色を白で50%薄める */
 body.custom-theme .content-header,
 body.custom-theme .footer {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 50%,
-        #ffffff 50%
-    );
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 50%,
+			#ffffff 50%);
 
-    color: color-mix(
-        in srgb,
-        var(--custom-text-color) 50%,
-        #000000 50%
-    );
+	color: color-mix(in srgb,
+			var(--custom-text-color) 50%,
+			#000000 50%);
 }
 
 /* ヘッダーのボタンとフッターのリンク文字も統一 */
 body.custom-theme .content-header .account-button,
 body.custom-theme .footer .footer-member a {
-    color: color-mix(
-        in srgb,
-        var(--custom-text-color) 50%,
-        #000000 50%
-    );
+	color: color-mix(in srgb,
+			var(--custom-text-color) 50%,
+			#000000 50%);
 }
 
 /* サイドメニューの文字 */
 body.custom-theme .sidebar-menu .menu-item a,
 body.custom-theme .footer-member a {
-    color: var(--custom-text-color);
+	color: var(--custom-text-color);
 }
 
 /* メニュー選択中・ホバー */
 body.custom-theme .sidebar-menu .menu-item.active a,
 body.custom-theme .sidebar-menu .menu-item a:hover {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 80%,
-        var(--custom-text-color) 20%
-    );
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 80%,
+			var(--custom-text-color) 20%);
 }
 
 /* ヘッダー下部の境界線 */
 body.custom-theme .content-header {
-    border-bottom-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 75%,
-        var(--custom-text-color) 25%
-    );
+	border-bottom-color: color-mix(in srgb,
+			var(--custom-bg-color) 75%,
+			var(--custom-text-color) 25%);
 }
 
 /* 共通のアカウントボタン */
 body.custom-theme .account-button {
-    background-color: var(--custom-bg-color);
-    color: var(--custom-text-color);
-    border: 1px solid var(--custom-text-color);
+	background-color: var(--custom-bg-color);
+	color: var(--custom-text-color);
+	border: 1px solid var(--custom-text-color);
 }
 
 body.custom-theme .account-button:hover {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 80%,
-        var(--custom-text-color) 20%
-    );
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 80%,
+			var(--custom-text-color) 20%);
 }
 
 
@@ -348,53 +564,43 @@ body.custom-theme .account-button:hover {
 
 /* ボタンなどの背景色・文字色 */
 body.custom-theme .custom-theme-accent {
-    background-color: var(--custom-bg-color);
-    color: var(--custom-text-color);
+	background-color: var(--custom-bg-color);
+	color: var(--custom-text-color);
 }
 
 /* ホバー時 */
 body.custom-theme .custom-theme-accent:hover {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 80%,
-        var(--custom-text-color) 20%
-    );
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 80%,
+			var(--custom-text-color) 20%);
 }
 
 /* アクティブカスタムテーマ：背景色と文字色をテーマに連動 */
 body.custom-theme .custom-theme-accent-active.active,
-body.custom-theme .active > .custom-theme-accent-active {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 50%,
-        #ffffff 50%
-    	);
-    color: color-mix(
-        in srgb,
-        var(--custom-text-color) 50%,
-        #000000 50%
-        );
+body.custom-theme .active>.custom-theme-accent-active {
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 50%,
+			#ffffff 50%);
+	color: color-mix(in srgb,
+			var(--custom-text-color) 50%,
+			#000000 50%);
 }
 
 /* フッターの開発メンバーメニュー */
 body.custom-theme .member-submenu {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 50%,
-        #ffffff 50%
-    );
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 50%,
+			#ffffff 50%);
 }
 
 body.custom-theme .member-submenu li a {
-    color: color-mix(
-        in srgb,
-        var(--custom-text-color) 50%,
-        #000000 50%
-    );
+	color: color-mix(in srgb,
+			var(--custom-text-color) 50%,
+			#000000 50%);
 }
 
 body.dark-theme .member-submenu {
-    background-color: var(--ui-sidebar);
+	background-color: var(--ui-sidebar);
 }
 
 
@@ -404,67 +610,65 @@ body.dark-theme .member-submenu {
 
 /* サイドバー下部 */
 body .user-badge {
-    background-color: var(--ui-sidebar);
-    border-top-color: var(--ui-border);
+	background-color: var(--ui-sidebar);
+	border-top-color: var(--ui-border);
 }
 
 /* ユーザーボタン */
 body .user-badge__trigger {
-    background-color: var(--ui-sidebar-hover);
-    color: var(--ui-sidebar-text);
+	background-color: var(--ui-sidebar-hover);
+	color: var(--ui-sidebar-text);
 }
 
 body .user-badge__trigger:hover,
 body .user-badge__trigger:focus-visible {
-    background-color: color-mix(
-        in srgb,
-        var(--ui-sidebar-hover) 80%,
-        var(--ui-sidebar-text) 20%
-    );
+	background-color: color-mix(in srgb,
+			var(--ui-sidebar-hover) 80%,
+			var(--ui-sidebar-text) 20%);
 }
 
 /* ログイン情報ウィンドウ */
 body .user-badge__card-inner {
-    background-color: var(--ui-surface);
-    color: var(--ui-text);
-    border-color: var(--ui-border);
+	background-color: var(--ui-surface);
+	color: var(--ui-text);
+	border-color: var(--ui-border);
 }
 
 /* 補助文字 */
 body .user-badge__card-email,
 body .user-badge__list dt {
-    color: var(--ui-muted);
+	color: var(--ui-muted);
 }
 
 /* 区切り線 */
 body .user-badge__list {
-    border-top-color: var(--ui-border);
+	border-top-color: var(--ui-border);
 }
 
 /* アカウント情報ボタン */
 body .user-badge__card-link {
-    background-color: var(--ui-selected);
-    color: var(--ui-text);
-    border-color: var(--ui-border);
+	background-color: var(--ui-selected);
+	color: var(--ui-text);
+	border-color: var(--ui-border);
 }
 
 body .user-badge__card-link:hover {
-    background-color: var(--ui-hover);
+	background-color: var(--ui-hover);
 }
 
 /* 団体切り替え */
 body .org-switcher {
-    border-top-color: var(--ui-border) !important;
+	border-top-color: var(--ui-border) !important;
 }
 
 body .org-switcher label {
-    color: var(--ui-muted) !important;
+	color: var(--ui-muted) !important;
 }
 
 body .org-switcher select {
-    background-color: var(--ui-input) !important;
-    color: var(--ui-text) !important;
-    border-color: var(--ui-border) !important;
+	background-color: var(--ui-input) !important;
+	color: var(--ui-text) !important;
+	border-color: var(--ui-border) !important;
 }
 
 /* =========================================
@@ -474,175 +678,144 @@ body .org-switcher select {
 /* サイドバーと同じカラー */
 body.custom-theme .user-badge {
     background-color: var(--custom-bg-color);
+
+    border-top-color: color-mix(
+        in srgb,
+        var(--custom-bg-color) 75%,
+        var(--custom-text-color) 25%
+    );
+
+    border-right: none;
 }
 
 /* ユーザーボタン */
 body.custom-theme .user-badge__trigger {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 80%,
-        var(--custom-text-color) 20%
-    );
-    color: var(--custom-text-color);
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 80%,
+			var(--custom-text-color) 20%);
+	color: var(--custom-text-color);
 }
 
 body.custom-theme .user-badge__trigger:hover,
 body.custom-theme .user-badge__trigger:focus-visible {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 65%,
-        var(--custom-text-color) 35%
-    );
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 65%,
+			var(--custom-text-color) 35%);
 }
 
 /* ウィンドウは選択色を薄く反映 */
 body.custom-theme .user-badge__card-inner {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 20%,
-        #ffffff 80%
-    );
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 20%,
+			#ffffff 80%);
 }
 
 /* アカウント情報ボタンに選択色を適用 */
 body.custom-theme .user-badge__card-link {
-    background-color: var(--custom-bg-color);
-    color: var(--custom-text-color);
-    border-color: var(--custom-bg-color);
+	background-color: var(--custom-bg-color);
+	color: var(--custom-text-color);
+	border-color: var(--custom-bg-color);
 }
 
 body.custom-theme .user-badge__card-link:hover {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 80%,
-        var(--custom-text-color) 20%
-    );
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 80%,
+			var(--custom-text-color) 20%);
 }
 
 /* サイドバーを通常コンテンツより前面に */
 body .sidebar {
-    z-index: 500;
+	z-index: 500;
 }
 
 /* モーダルはサイドバーより前面に */
 body .modal-overlay {
-    z-index: 2000;
+	z-index: 2000;
 }
 
-
-
-/* =========================================
-   開発情報：サイドバーボタン
-   ========================================= */
-
-.sidebar-dev {
-    margin-top: 12px;
-    padding-top: 8px;
-    border-top: 1px solid var(--ui-border);
-}
-
-.sidebar-dev-button {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    padding: 12px 20px;
-    background: transparent;
-    color: var(--ui-sidebar-text);
-    border: none;
-    font: inherit;
-    cursor: pointer;
-    text-align: left;
-}
-
-.sidebar-dev-button:hover,
-.sidebar-dev-button[aria-expanded="true"] {
-    background-color: var(--ui-sidebar-hover);
-}
 
 /* =========================================
    開発情報：右側のポップアップ
    ========================================= */
 
 .sidebar-dev-popup {
-    position: fixed;
-    width: 300px;
-    max-width: calc(100vw - 24px);
-    max-height: calc(100vh - 24px);
-    overflow-y: auto;
-    padding: 18px;
-    background-color: var(--ui-surface);
-    color: var(--ui-text);
-    border: 1px solid var(--ui-border);
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    z-index: 600;
+	position: fixed;
+	width: 300px;
+	max-width: calc(100vw - 24px);
+	max-height: calc(100vh - 24px);
+	overflow-y: auto;
+	padding: 18px;
+	background-color: var(--ui-surface);
+	color: var(--ui-text);
+	border: 1px solid var(--ui-border);
+	border-radius: 12px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+	z-index: 600;
 }
 
 .sidebar-dev-popup[hidden] {
-    display: none;
+	display: none;
 }
 
 .sidebar-dev-popup h3 {
-    margin: 0 0 14px;
-    font-size: 17px;
+	margin: 0 0 14px;
+	font-size: 17px;
 }
 
 .sidebar-dev-section {
-    padding: 10px 0;
-    border-top: 1px solid var(--ui-border);
+	padding: 10px 0;
+	border-top: 1px solid var(--ui-border);
 }
 
 .sidebar-dev-heading {
-    margin-bottom: 8px;
-    font-size: 13px;
-    color: var(--ui-muted);
-    font-weight: bold;
+	margin-bottom: 8px;
+	font-size: 13px;
+	color: var(--ui-muted);
+	font-weight: bold;
 }
 
 .sidebar-dev-section a {
-    display: block;
-    padding: 10px 12px;
-    border-radius: 6px;
-    color: var(--ui-text);
-    text-decoration: none;
+	display: block;
+	padding: 10px 12px;
+	border-radius: 6px;
+	color: var(--ui-text);
+	text-decoration: none;
 }
 
 .sidebar-dev-section a:hover {
-    background-color: var(--ui-hover);
+	background-color: var(--ui-hover);
 }
 
 /* カスタムテーマ */
 body.custom-theme .sidebar-dev-button {
-    color: var(--custom-text-color);
+	color: var(--custom-text-color);
 }
 
 body.custom-theme .sidebar-dev-button:hover,
 body.custom-theme .sidebar-dev-button[aria-expanded="true"] {
-    background-color: color-mix(
-        in srgb,
-        var(--custom-bg-color) 80%,
-        var(--custom-text-color) 20%
-    );
+	background-color: color-mix(in srgb,
+			var(--custom-bg-color) 80%,
+			var(--custom-text-color) 20%);
 }
 
 /* モーダルより下のレイヤーにする */
 body .sidebar {
-    z-index: 500;
+	z-index: 500;
 }
 
 body .modal-overlay {
-    z-index: 2000;
+	z-index: 2000;
 }
 
 
 /* ログイン情報ウィンドウの枠線をテーマに統一 */
 body .user-badge__card-inner {
-    border-color: var(--ui-border);
+	border-color: var(--ui-border);
 }
 
 /* ユーザー表示エリアの境界線 */
 body .user-badge {
+<<<<<<< HEAD
     border-top-color: var(--ui-border);
     border-right: 1px solid var(--ui-border);
 }
@@ -1056,3 +1229,48 @@ body .user-badge {
         right: 12px;
     }
 }
+=======
+	border-top-color: var(--ui-border);
+	border-right: 1px solid var(--ui-border);
+}
+
+/* =========================================
+   共通ツールチップ
+   ========================================= */
+
+.common-tooltip {
+	position: fixed;
+	z-index: 3000;
+
+	padding: 3px 7px;
+	border-radius: 4px;
+
+	background-color: var(--ui-bg);
+	color: var(--ui-text);
+	border: 1px solid var(--ui-border);
+
+	font-size: 12px;
+	font-weight: normal;
+	line-height: 1.3;
+
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+	max-width: min(320px, calc(100vw - 16px));
+
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+	pointer-events: none;
+}
+
+.common-tooltip[hidden] {
+	display: none;
+}
+
+/* カスタムテーマ */
+body.custom-theme .common-tooltip {
+	color: var(--custom-text-color);
+
+	border-color: color-mix(in srgb,
+			var(--custom-bg-color) 75%,
+			var(--custom-text-color) 25%);
+}
+>>>>>>> branch 'main' of https://github.com/Kechapu24/taskapp.git

@@ -28,25 +28,16 @@ pageContext.setAttribute(
 		? java.util.Collections.emptyList()
 		: currentAssignees);
 
-StringBuilder currentAssigneeIds = new StringBuilder();
+/* 団体権限の日本語表示名 */
+Map<String, String> orgRoleNames = new java.util.HashMap<>();
 
-if (currentAssignees != null) {
+orgRoleNames.put("owner", "オーナー");
+orgRoleNames.put("admin", "管理者");
+orgRoleNames.put("manager", "マネージャー");
+orgRoleNames.put("leader", "リーダー");
+orgRoleNames.put("member", "メンバー");
 
-	for (Map<String, Object> assignee : currentAssignees) {
-
-		Object userId = assignee.get("userId");
-
-		if (userId instanceof Number) {
-
-	if (currentAssigneeIds.length() > 0) {
-		currentAssigneeIds.append(",");
-	}
-
-	currentAssigneeIds.append(
-			((Number) userId).intValue());
-		}
-	}
-}
+pageContext.setAttribute("orgRoleNames", orgRoleNames);
 
 @SuppressWarnings("unchecked")
 List<Map<String, Object>> tagOptions = (List<Map<String, Object>>) request.getAttribute("tagOptions");
@@ -126,23 +117,25 @@ if (dueDateSql != null) {
 
 			<div class="menu-dropdown" id="menu-<%=taskId%>">
 
-				<button
-					onclick="
-                        openModalFromElement(
-                            '詳細',
-                            'detail-<%=taskId%>'
-                        )
-                    ">
+
+				<button type="button"
+					onclick="event.stopPropagation();
+        TaskModal.open({
+            mode: 'detail',
+            taskId: <%=taskId%>
+        });">
 					詳細</button>
 
-				<button
-					onclick="
-                        openModalFromElement(
-                            '編集',
-                            'edit-<%=taskId%>'
-                        )
-                    ">
+
+
+				<button type="button"
+					onclick="event.stopPropagation();
+        TaskModal.open({
+            mode: 'edit',
+            taskId: <%=taskId%>
+        });">
 					編集</button>
+
 
 				<button class="delete-menu-button"
 					onclick="
@@ -181,11 +174,19 @@ if (dueDateSql != null) {
 
 			<div class="task-card-assignee-avatars">
 
+
 				<c:forEach var="person" items="${cardAssignees}">
+
+					<c:set var="roleLabel" value="${orgRoleNames[person.orgRole]}" />
+
+					<c:if test="${empty roleLabel and not empty person.orgRole}">
+						<c:set var="roleLabel" value="${person.orgRole}" />
+					</c:if>
 
 					<span class="avatar task-card-assignee-avatar"
 						style="--h: ${(person.userId * 67) % 360};"
-						title="${fn:escapeXml(person.userName)}"> <c:choose>
+						title="${fn:escapeXml(person.userName)}${not empty roleLabel ? '（' : ''}${fn:escapeXml(roleLabel)}${not empty roleLabel ? '）' : ''}">
+						<c:choose>
 							<c:when test="${person.iconSet}">
 								<img
 									src="${pageContext.request.contextPath}/icon?userId=${person.userId}"
@@ -285,445 +286,17 @@ if (dueDateSql != null) {
 
 	</div>
 
-
 	<!-- 詳細 -->
-	<div id="detail-<%=taskId%>" style="display: none;">
-
-		<%
-		String detailStatus = (String) task.get("status");
-		String detailPriority = (String) task.get("priority");
-
-		String statusClass = "";
-
-		if ("未着手".equals(detailStatus)) {
-			statusClass = "detail-status-todo";
-
-		} else if ("進行中".equals(detailStatus)) {
-			statusClass = "detail-status-doing";
-
-		} else if ("完了".equals(detailStatus)) {
-			statusClass = "detail-status-done";
-		}
-
-		String priorityClass = "";
-
-		if ("高".equals(detailPriority)) {
-			priorityClass = "detail-priority-high";
-
-		} else if ("中".equals(detailPriority)) {
-			priorityClass = "detail-priority-middle";
-
-		} else if ("低".equals(detailPriority)) {
-			priorityClass = "detail-priority-low";
-		}
-
-		java.sql.Date detailStartDate = (java.sql.Date) task.get("startDate");
-
-		java.sql.Date detailDueDate = (java.sql.Date) task.get("dueDate");
-
-		String startDateText = detailStartDate == null
-				? "未設定"
-				: detailStartDate.toLocalDate().format(
-				java.time.format.DateTimeFormatter.ofPattern("MM/dd"));
-
-		String dueDateText = detailDueDate == null
-				? "未設定"
-				: detailDueDate.toLocalDate().format(
-				java.time.format.DateTimeFormatter.ofPattern("MM/dd"));
-
-		String assigneesText = (String) task.get("assignees");
-
-		String[] assigneeList;
-
-		if (assigneesText == null
-				|| assigneesText.trim().isEmpty()
-				|| "未設定".equals(assigneesText)) {
-
-			assigneeList = new String[0];
-
-		} else {
-
-			assigneeList = assigneesText.split("\\s*,\\s*");
-		}
-
-		String descriptionText = (String) task.get("description");
-
-		String commentsText = (String) task.get("comments");
-
-		String[] commentList;
-
-		if (commentsText == null
-				|| commentsText.trim().isEmpty()
-				|| "コメントなし".equals(commentsText)) {
-
-			commentList = new String[0];
-
-		} else {
-
-			commentList = commentsText.split("<br>");
-		}
-
-		String filesText = (String) task.get("files");
-
-		String[] fileList;
-
-		if (filesText == null
-				|| filesText.trim().isEmpty()
-				|| "添付なし".equals(filesText)) {
-
-			fileList = new String[0];
-
-		} else {
-
-			fileList = filesText.split("<br>");
-		}
-		%>
-
-
-		<!-- タスク名・プロジェクト・状態 -->
-		<div class="detail-header">
-
-			<h2 class="detail-task-title">
-				<%=task.get("taskName")%>
-			</h2>
-
-			<div class="detail-project-row">
-
-				<span class="detail-project-name"> <%=task.get("projectName")%>
-				</span> <span class="detail-status-badge <%=statusClass%>"> <%=detailStatus%>
-				</span>
-
-			</div>
-
-		</div>
-
-
-		<!-- 優先度・開始日・期限 -->
-		<div class="detail-summary-grid">
-
-			<div class="detail-summary-item">
-
-				<div class="detail-summary-label">優先度</div>
-
-				<span class="detail-priority-badge <%=priorityClass%>"> <%=detailPriority%>
-				</span>
-
-			</div>
-
-
-			<div class="detail-summary-item">
-
-				<div class="detail-summary-label">開始日</div>
-
-				<div class="detail-summary-value">
-					<%=startDateText%>
-				</div>
-
-			</div>
-
-
-			<div class="detail-summary-item">
-
-				<div class="detail-summary-label">期限</div>
-
-				<div class="detail-summary-value">
-					<%=dueDateText%>
-				</div>
-
-			</div>
-
-		</div>
-
-
-		<!-- 担当者・タグ -->
-		<div class="detail-section">
-
-			<div class="detail-group">
-
-				<div class="detail-section-title">担当者</div>
-
-				<div class="detail-chip-list">
-
-					<%
-					if (assigneeList.length == 0) {
-					%>
-
-					<span class="detail-empty"> 未設定 </span>
-
-					<%
-					} else {
-
-					for (String assignee : assigneeList) {
-					%>
-
-					<span class="detail-assignee-chip"> <%=assignee%>
-					</span>
-
-					<%
-					}
-					}
-					%>
-
-				</div>
-
-			</div>
-
-
-			<div class="detail-group">
-
-				<div class="detail-section-title">タグ</div>
-
-				<div class="detail-chip-list">
-
-					<%
-					boolean hasDetailTag = false;
-
-					if (tagOptions != null) {
-
-						for (Map<String, Object> tag : tagOptions) {
-
-							int tagId = (Integer) tag.get("tagId");
-
-							if (!selectedTagIds.contains(tagId)) {
-						continue;
-							}
-
-							hasDetailTag = true;
-
-							String tagName = (String) tag.get("tagName");
-
-							String tagColor = (String) tag.get("color");
-					%>
-
-					<button type="button" class="detail-tag-chip"
-						style="background-color:<%=tagColor%>;"
-						onclick="
-								event.stopPropagation();
-								openTagColorModal(
-									'<%=tagId%>',
-									'<%=tagName%>',
-									'<%=tagColor%>'
-								);
-							">
-
-						<%=tagName%>
-
-					</button>
-
-					<%
-					}
-					}
-
-					if (!hasDetailTag) {
-					%>
-
-					<span class="detail-empty"> タグなし </span>
-
-					<%
-					}
-					%>
-
-				</div>
-
-			</div>
-
-		</div>
-
-		<!-- 説明 -->
-		<div class="detail-section">
-
-			<div class="detail-section-title">説明</div>
-
-			<div class="detail-description">
-				<%
-				if (descriptionText == null
-						|| descriptionText.trim().isEmpty()) {
-				%><span class="detail-empty">説明はありません</span>
-				<%
-				} else {
-				%><%=descriptionText%>
-				<%
-				}
-				%>
-			</div>
-
-		</div>
-
-		<!-- コメント -->
-		<div class="detail-section">
-
-			<div class="detail-section-heading">
-
-				<div class="detail-section-title">コメント</div>
-
-				<%
-				if (commentList.length > 0) {
-				%>
-
-				<span class="detail-count"> <%=commentList.length%>件
-				</span>
-
-				<%
-				}
-				%>
-
-			</div>
-
-
-			<div class="detail-comment-list">
-
-				<%
-				if (commentList.length == 0) {
-				%>
-
-				<span class="detail-empty"> コメントはありません </span>
-
-				<%
-				} else {
-
-				for (String comment : commentList) {
-				%>
-
-				<div class="detail-comment-item">
-
-					<span class="detail-comment-dot"> ・ </span> <span> <%=comment%>
-					</span>
-
-				</div>
-
-				<%
-				}
-				}
-				%>
-
-			</div>
-
-		</div>
-
-
-		<!-- 添付ファイル -->
-		<div class="detail-section">
-
-			<div class="detail-section-title">添付ファイル</div>
-
-			<div class="detail-file-list">
-
-				<%
-				if (fileList.length == 0) {
-				%>
-
-				<span class="detail-empty"> 添付ファイルはありません </span>
-
-				<%
-				} else {
-
-				for (String fileName : fileList) {
-				%>
-
-				<div class="detail-file-item">
-
-					<span> 📎 </span> <span> <%=fileName%>
-					</span>
-
-				</div>
-
-				<%
-				}
-				}
-				%>
-
-			</div>
-
-		</div>
-
-	</div>
-
+	<jsp:include page="/task/taskDetail.jsp" />
 
 	<!-- 編集 -->
 	<div id="edit-<%=taskId%>" style="display: none;">
-
-		<form class="edit-form"
-			action="<%=request.getContextPath()%>/task/taskUpdate.jsp"
-			method="post">
-
-			<input type="hidden" name="task_id" value="<%=taskId%>"> <label>タスク名</label>
-
-			<input type="text" name="task_name" value="<%=task.get("taskName")%>"
-				required> <label>状態</label> <select name="status">
-
-				<option value="未着手"
-					<%="未着手".equals(task.get("status"))
-		? "selected"
-		: ""%>>
-					未着手</option>
-
-				<option value="進行中"
-					<%="進行中".equals(task.get("status"))
-		? "selected"
-		: ""%>>
-					進行中</option>
-
-				<option value="完了"
-					<%="完了".equals(task.get("status"))
-		? "selected"
-		: ""%>>
-					完了</option>
-
-			</select> <label>優先度</label> <select name="priority">
-
-				<option value="低"
-					<%="低".equals(task.get("priority"))
-		? "selected"
-		: ""%>>
-					低</option>
-
-				<option value="中"
-					<%="中".equals(task.get("priority"))
-		? "selected"
-		: ""%>>
-					中</option>
-
-				<option value="高"
-					<%="高".equals(task.get("priority"))
-		? "selected"
-		: ""%>>
-					高</option>
-
-			</select> <label>開始日</label> <input type="date" name="start_date"
-				value="<%=task.get("startDate") == null
-		? ""
-		: task.get("startDate")%>">
-
-			<label>期限</label> <input type="date" name="due_date"
-				value="<%=task.get("dueDate") == null
-		? ""
-		: task.get("dueDate")%>">
-
-			<label>説明</label>
-
-			<textarea name="description"><%=task.get("description") == null
-		? ""
-		: task.get("description")%></textarea>
-
-			<div class="assignee-editor-mount"
-				data-project-id="<%=task.get("projectId")%>"
-				data-selected-ids="<%=currentAssigneeIds.toString()%>"></div>
-
-			<%
-			request.setAttribute(
-					"selectedTagIds",
-					selectedTagIds);
-			%>
-
-			<jsp:include page="/task/tagEditor.jsp" />
-
-			<button type="submit" class="modal-submit-btn custom-theme-accent">
-				保存</button>
-
-		</form>
-
+		<%
+		request.setAttribute("taskFormMode", "edit");
+		request.setAttribute("taskFormReturnTo", "taskboard");
+		%>
+		<jsp:include page="/task/taskForm.jsp" />
 	</div>
-
 
 	<!-- 削除 -->
 	<div id="delete-<%=taskId%>" style="display: none;">

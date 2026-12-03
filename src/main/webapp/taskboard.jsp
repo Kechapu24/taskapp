@@ -20,7 +20,10 @@
 <link rel="stylesheet" href="css/common.css">
 <link rel="stylesheet" href="css/taskboard.css">
 <link rel="stylesheet" href="css/assignee-editor.css">
+<link rel="stylesheet" href="css/task-modal.css">
 <script src="js/assignee-editor.js" defer></script>
+<script src="js/tag-editor.js" defer></script>
+<script src="js/task-modal.js" defer></script>
 </head>
 <body class="${themeValue}-theme font-${themeFontSize}"
 	style="--custom-bg-color: ${themeBgColor};
@@ -407,49 +410,6 @@
 
 
 			<script>
-			function refreshTaskAssigneeEditor(form, selectedIds) {
-
-			    if (!form) {
-			        return;
-			    }
-
-			    const mount = form.querySelector(".assignee-editor-mount");
-
-			    if (!mount) {
-			        return;
-			    }
-
-			    const projectSelect =
-			        form.querySelector('select[name="project_id"]');
-
-			    const projectId = projectSelect
-			        ? projectSelect.value
-			        : mount.dataset.projectId;
-
-			    // 編集時はDBから渡された既存担当者IDを使用
-			    const ids = selectedIds !== undefined
-			        ? selectedIds
-			        : (mount.dataset.selectedIds || "")
-			            .split(",")
-			            .filter(Boolean);
-
-			    const template = document.getElementById(
-			        "assignee-project-" + projectId
-			    );
-
-			    mount.innerHTML = template ? template.innerHTML : "";
-
-			    // 次回の切り替えで古い担当者を復元しない
-			    mount.dataset.selectedIds = "";
-
-			    const editor = mount.querySelector(".assignee-editor");
-
-			    if (editor && window.selectAssigneeIdsInEditor) {
-			        window.selectAssigneeIdsInEditor(editor, ids);
-			    }
-			}
-
-			
 				function openModalFromElement(title, elementId) {
 					const source = document.getElementById(elementId);
 					const modalOverlay = document
@@ -460,14 +420,6 @@
 					modalTitle.textContent = title;
 					modalBody.innerHTML = source.innerHTML;
 					modalOverlay.style.display = "flex";
-
-					const editForm = modalBody.querySelector(
-						    "form.edit-form"
-						);
-
-						if (editForm) {
-						    refreshTaskAssigneeEditor(editForm);
-						}
 
 					closeAllTaskMenus();
 				}
@@ -506,201 +458,18 @@
 			</script>
 
 			<script>
-				function openAddTaskModal(status) {
-					const source = document.getElementById("task-add-form");
-					const modalOverlay = document
-							.getElementById("modalOverlay");
-					const modalTitle = document.getElementById("modalTitle");
-					const modalBody = document.getElementById("modalBody");
 
-					modalTitle.textContent = "タスク追加";
-					modalBody.innerHTML = source.innerHTML;
-					modalOverlay.style.display = "flex";
+			function openAddTaskModal(status) {
 
-					const statusInput = modalBody
-							.querySelector("#addTaskStatus");
-					statusInput.value = status;
+			    TaskModal.open({
+			        mode: "add",
+			        status: status,
+			        sourceId: "task-add-form"
+			    });
 
-					const addForm = modalBody.querySelector("form.edit-form");
+			    closeAllTaskMenus();
+			}
 
-					refreshTaskAssigneeEditor(addForm, []);
-
-					closeAllTaskMenus();
-				}
-			</script>
-
-			<script>
-				function getTagEditor(element) {
-					return element.closest(".tag-editor");
-				}
-
-				function openTagEditor(input) {
-
-					const editor = getTagEditor(input);
-
-					editor.querySelector(".tag-editor-menu").classList
-							.add("open");
-				}
-
-				function toggleTagEditor(button) {
-
-					const editor = getTagEditor(button);
-
-					editor.querySelector(".tag-editor-menu").classList
-							.toggle("open");
-				}
-
-				function filterTagEditor(input) {
-
-					const editor = getTagEditor(input);
-
-					const keyword = input.value.trim().toLowerCase();
-
-					const options = editor
-							.querySelectorAll(".tag-editor-option");
-
-					options.forEach(function(option) {
-
-						const name = option.textContent.trim().toLowerCase();
-
-						option.style.display = keyword === ""
-								|| name.includes(keyword) ? "" : "none";
-					});
-
-					editor.querySelector(".tag-editor-menu").classList
-							.add("open");
-				}
-
-				function selectExistingTag(button) {
-
-					const editor = getTagEditor(button);
-
-					const tagId = button.dataset.tagId;
-
-					const tagName = button.textContent.trim();
-
-					const color = button.dataset.tagColor;
-
-					const existing = editor
-							.querySelector('input[name="tag_ids"][value="'
-									+ tagId + '"]');
-
-					if (existing) {
-						return;
-					}
-
-					createTagChip(editor, tagName, color, "tag_ids", tagId);
-
-					editor.querySelector(".tag-editor-search").value = "";
-
-					editor.querySelector(".tag-editor-menu").classList
-							.remove("open");
-				}
-
-				function addNewTag(button) {
-
-					const editor = getTagEditor(button);
-
-					const nameInput = editor.querySelector(".new-tag-name");
-
-					const colorInput = editor.querySelector(".new-tag-color");
-
-					const tagName = nameInput.value.trim();
-
-					const color = colorInput.value;
-
-					if (!tagName) {
-						return;
-					}
-
-					createNewTagChip(editor, tagName, color);
-
-					nameInput.value = "";
-				}
-
-				function createNewTagChip(editor, tagName, color) {
-
-					const chip = document.createElement("span");
-
-					chip.className = "selected-tag";
-
-					chip.style.backgroundColor = color;
-
-					const text = document.createTextNode(tagName + " ");
-
-					chip.appendChild(text);
-
-					const nameHidden = document.createElement("input");
-
-					nameHidden.type = "hidden";
-
-					nameHidden.name = "new_tag_names";
-
-					nameHidden.value = tagName;
-
-					chip.appendChild(nameHidden);
-
-					const colorHidden = document.createElement("input");
-
-					colorHidden.type = "hidden";
-
-					colorHidden.name = "new_tag_colors";
-
-					colorHidden.value = color;
-
-					chip.appendChild(colorHidden);
-
-					appendRemoveButton(chip);
-
-					editor.querySelector(".selected-tags").appendChild(chip);
-				}
-
-				function createTagChip(editor, tagName, color, inputName, value) {
-
-					const chip = document.createElement("span");
-
-					chip.className = "selected-tag";
-
-					chip.style.backgroundColor = color;
-
-					const text = document.createTextNode(tagName + " ");
-
-					chip.appendChild(text);
-
-					const hidden = document.createElement("input");
-
-					hidden.type = "hidden";
-
-					hidden.name = inputName;
-
-					hidden.value = value;
-
-					chip.appendChild(hidden);
-
-					appendRemoveButton(chip);
-
-					editor.querySelector(".selected-tags").appendChild(chip);
-				}
-
-				function appendRemoveButton(chip) {
-
-					const remove = document.createElement("button");
-
-					remove.type = "button";
-
-					remove.textContent = "×";
-
-					remove.onclick = function() {
-						chip.remove();
-					};
-
-					chip.appendChild(remove);
-				}
-
-				function removeTagChip(button) {
-
-					button.closest(".selected-tag").remove();
-				}
 			</script>
 
 			<script>
@@ -1204,59 +973,6 @@
 })();
 </script>
 
-
-			<script>
-function openTagEditModal(button, tagId, currentColor) {
-	const modalOverlay = document.getElementById("modalOverlay");
-	const modalTitle = document.getElementById("modalTitle");
-	const modalBody = document.getElementById("modalBody");
-	const tagName = button.textContent.trim();
-
-	modalTitle.textContent = "タグ編集";
-
-	modalBody.innerHTML = `
-		<form class="tag-edit-form" method="post"
-			action="<%=request.getContextPath()%>/task/tagColorUpdate.jsp">
-
-			<input type="hidden" name="tag_id">
-
-			<div class="tag-edit-preview-row">
-				<span>プレビュー</span>
-				<span class="tag-edit-preview"></span>
-			</div>
-
-			<label>タグ名</label>
-			<input type="text" name="tag_name" maxlength="50" required>
-
-			<label>カラー</label>
-			<input type="color" name="color" class="tag-color-picker">
-
-			<button type="submit" class="modal-submit-btn custom-theme-accent">保存</button>
-		</form>
-	`;
-
-	const form = modalBody.querySelector(".tag-edit-form");
-	const nameInput = form.querySelector('[name="tag_name"]');
-	const colorInput = form.querySelector('[name="color"]');
-	const preview = form.querySelector(".tag-edit-preview");
-
-	form.querySelector('[name="tag_id"]').value = tagId;
-	nameInput.value = tagName;
-	colorInput.value = currentColor;
-
-	function updatePreview() {
-		preview.textContent = nameInput.value || "タグ";
-		preview.style.backgroundColor = colorInput.value;
-	}
-
-	nameInput.addEventListener("input", updatePreview);
-	colorInput.addEventListener("input", updatePreview);
-	updatePreview();
-
-	modalOverlay.style.display = "flex";
-}
-</script>
-
 		</main>
 
 	</div>
@@ -1271,6 +987,8 @@ function openTagEditModal(button, tagId, currentColor) {
 			<div class="modal-body" id="modalBody"></div>
 		</div>
 	</div>
+
+	<jsp:include page="/task/taskModal.jsp" />
 
 
 	<%
@@ -1299,46 +1017,12 @@ function openTagEditModal(button, tagId, currentColor) {
 	%>
 
 	<div id="task-add-form" style="display: none;">
-		<form class="edit-form" action="task/taskAdd.jsp" method="post">
-
-			<input type="hidden" name="status" id="addTaskStatus"> <label>プロジェクト</label>
-
-			<select name="project_id" required
-				onchange="refreshTaskAssigneeEditor(this.form, [])">
-
-				<option value="">プロジェクトを選択</option>
-
-				<c:forEach var="project" items="${boardProjectOptions}">
-					<option value="${project.projectId}">
-						<c:out value="${project.projectName}" />
-					</option>
-				</c:forEach>
-
-			</select> <label>タスク名</label> <input type="text" name="task_name" required>
-
-			<label>説明</label>
-			<textarea name="description"></textarea>
-
-			<label>優先度</label> <select name="priority">
-				<option value="低">低</option>
-				<option value="中" selected>中</option>
-				<option value="高">高</option>
-			</select> <label>開始日</label> <input type="date" name="start_date"> <label>期限</label>
-			<input type="date" name="due_date">
-			<div class="assignee-editor-mount"></div>
-
-			<%
-			request.removeAttribute(
-					"selectedTagIds");
-			%>
-
-			<jsp:include page="/task/tagEditor.jsp" />
-
-			<button type="submit" class="modal-submit-btn custom-theme-accent">追加</button>
-		</form>
+		<%
+		request.setAttribute("taskFormMode", "add");
+		request.setAttribute("taskFormReturnTo", "taskboard");
+		%>
+		<jsp:include page="/task/taskForm.jsp" />
 	</div>
-
-
 
 </body>
 </html>

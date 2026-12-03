@@ -56,21 +56,18 @@
 }
  
 .sidebar-user {
-    height: var(--user-dock-height);
+    flex-shrink: 0;
+    width: 100%;
 }
- 
+
 .user-badge {
-    position: fixed;
-    left: 0;
-    bottom: 0;
-    z-index: 900;
     display: flex;
     align-items: center;
     box-sizing: border-box;
-    width: var(--sidebar-width);
+    width: 100%;
     height: var(--user-dock-height);
     padding: 12px;
-    background: #34495e; /* common.css の .sidebar と同じ色 */
+    background: #34495e;
     border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
  
@@ -95,13 +92,29 @@
     background: rgba(255, 255, 255, 0.18);
 }
  
-.user-badge__name {
+.user-badge__info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     flex: 1;
     min-width: 0;
+    gap: 2px;
+}
+
+.user-badge__name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-weight: bold;
+}
+
+.user-badge__mode {
+    font-size: 12px;
+    font-weight: normal;
+    opacity: 0.75;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
  
 /* ===== ホバーカード(サイドバーの右側に開く / 大きさは従来の1.5倍) =====
@@ -222,3 +235,16 @@
 .icon-upload__msg--ok { background: #e8f5e9; color: #1b5e20; border: 1px solid #b7dfb9; }
 .icon-upload__msg--ng { background: #fdecea; color: #b00020; border: 1px solid #f5c2c0; }
  
+ /* 折りたたみ時はユーザーアイコンのみ表示 */
+.sidebar.is-collapsed .user-badge__info {
+    display: none;
+}
+
+.sidebar.is-collapsed .user-badge {
+    padding: 8px;
+}
+
+.sidebar.is-collapsed .user-badge__trigger {
+    justify-content: center;
+    padding: 8px 0;
+}

@@ -1,6 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*"%>
+<%@ include file="common/mode.jsp"%>
 <jsp:include page="common/theme.jsp" />
 
 <%
@@ -23,12 +24,20 @@ if (action != null) {
 
 		// ① タスク一覧の取得（横並び表示用にカード形式で出力）
 		if ("getTasks".equals(action)) {
+
 	String pId = request.getParameter("projectId");
-	String sql = "SELECT t.task_id, t.task_name, t.status, t.priority, TO_CHAR(t.start_date, 'YYYY-MM-DD') as fmt_start_date, TO_CHAR(t.due_date, 'YYYY-MM-DD') as fmt_due_date, t.description, ta.user_id "
-			+ "FROM task t LEFT JOIN task_assignee ta ON t.task_id = ta.task_id "
-			+ "WHERE t.project_id = ? ORDER BY t.task_id ASC";
+
+	String sql = "SELECT t.task_id, " + "t.task_name, " + "t.status, "
+			+ "TO_CHAR(t.due_date, 'YYYY-MM-DD') AS fmt_due_date " + "FROM task t "
+			+ "JOIN project p ON p.project_id = t.project_id " + "WHERE t.project_id = ? "
+			+ (activeOrgId == null
+					? "AND p.user_id = ? AND p.org_id IS NULL "
+					: "AND p.org_id = ? AND p.user_id IS NULL ")
+			+ "ORDER BY t.task_id ASC";
+
 	PreparedStatement pstmt = conn.prepareStatement(sql);
 	pstmt.setInt(1, Integer.parseInt(pId));
+	pstmt.setInt(2, activeOrgId == null ? loginUserId : activeOrgId);
 	ResultSet rs = pstmt.executeQuery();
 
 	boolean hasTask = false;
@@ -37,22 +46,12 @@ if (action != null) {
 		int taskId = rs.getInt("task_id");
 		String taskName = rs.getString("task_name");
 		String status = rs.getString("status");
-		String priority = rs.getString("priority");
-		String startDate = rs.getString("fmt_start_date");
 		String dueDate = rs.getString("fmt_due_date");
-		String description = rs.getString("description");
-		int assigneeUserId = rs.getInt("user_id");
 
-		if (startDate == null)
-			startDate = "";
 		if (dueDate == null)
 			dueDate = "";
-		if (description == null)
-			description = "";
 		if (status == null)
 			status = "未着手";
-		if (priority == null)
-			priority = "中";
 
 		String dateStr = dueDate;
 		if (!dateStr.isEmpty()) {
@@ -60,10 +59,6 @@ if (action != null) {
 		}
 
 		boolean isChecked = "完了".equals(status);
-
-		// 編集用にエスケープ処理
-		String escapedTaskName = taskName.replace("\"", "&quot;").replace("'", "\\'");
-		String escapedDesc = description.replace("\"", "&quot;").replace("\n", "\\n").replace("\r", "");
 
 		out.print("<div class='horizontal-task-card'>");
 		out.print("<div class='htc-left'>");
@@ -78,9 +73,10 @@ if (action != null) {
 		}
 		out.print("<button class='task-menu-trigger' onclick='toggleTaskMenu(this)'>⋮</button>");
 		out.print("<div class='task-dropdown-menu'>");
-		out.print("<button class='dropdown-edit-item' onclick='openEditTaskModal(" + taskId + ", \""
-				+ escapedTaskName + "\", \"" + status + "\", \"" + priority + "\", \"" + startDate + "\", \""
-				+ dueDate + "\", \"" + assigneeUserId + "\", \"" + escapedDesc + "\")'>編集</button>");
+		out.print("<button class='dropdown-detail-item' " + "onclick='TaskModal.open({" + "mode:\"detail\","
+				+ "taskId:" + taskId + "})'>詳細</button>");
+		out.print("<button class='dropdown-edit-item' " + "onclick='TaskModal.open({" + "mode:\"edit\","
+				+ "taskId:" + taskId + "," + "returnTo:\"projects\"" + "})'>編集</button>");
 		out.print("<button class='dropdown-delete-item' onclick='openDeleteModal(" + taskId + ", \""
 				+ taskName.replace("\"", "&quot;") + "\")'>削除</button>");
 		out.print("</div>");
@@ -94,83 +90,6 @@ if (action != null) {
 	}
 	rs.close();
 	pstmt.close();
-		}
-		// ② タスクの追加
-		else if ("addTask".equals(action)) {
-	String pId = request.getParameter("projectId");
-	String tName = request.getParameter("taskName");
-	String status = request.getParameter("status");
-	String priority = request.getParameter("priority");
-	String startDate = request.getParameter("startDate");
-	String dueDate = request.getParameter("dueDate");
-	String description = request.getParameter("description");
-	String userId = request.getParameter("userId");
-
-	String sql = "INSERT INTO task (project_id, task_name, status, priority, start_date, due_date, description) VALUES (?, ?, ?, ?, NULLIF(?, '')::DATE, NULLIF(?, '')::DATE, ?)";
-	PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-	pstmt.setInt(1, Integer.parseInt(pId));
-	pstmt.setString(2, tName);
-	pstmt.setString(3, (status != null && !status.isEmpty()) ? status : "未着手");
-	pstmt.setString(4, (priority != null && !priority.isEmpty()) ? priority : "中");
-	pstmt.setString(5, startDate);
-	pstmt.setString(6, dueDate);
-	pstmt.setString(7, description);
-	pstmt.executeUpdate();
-
-	if (userId != null && !userId.isEmpty()) {
-		ResultSet generatedKeys = pstmt.getGeneratedKeys();
-		if (generatedKeys.next()) {
-			int newTaskId = generatedKeys.getInt(1);
-			String assigneeSql = "INSERT INTO task_assignee (task_id, user_id) VALUES (?, ?)";
-			PreparedStatement aStmt = conn.prepareStatement(assigneeSql);
-			aStmt.setInt(1, newTaskId);
-			aStmt.setInt(2, Integer.parseInt(userId));
-			aStmt.executeUpdate();
-			aStmt.close();
-		}
-		generatedKeys.close();
-	}
-	pstmt.close();
-		}
-		// ②-2 タスクの編集更新
-		else if ("editTask".equals(action)) {
-	String tId = request.getParameter("taskId");
-	String tName = request.getParameter("taskName");
-	String status = request.getParameter("status");
-	String priority = request.getParameter("priority");
-	String startDate = request.getParameter("startDate");
-	String dueDate = request.getParameter("dueDate");
-	String description = request.getParameter("description");
-	String userId = request.getParameter("userId");
-
-	int taskIdInt = Integer.parseInt(tId);
-
-	String sql = "UPDATE task SET task_name = ?, status = ?, priority = ?, start_date = NULLIF(?, '')::DATE, due_date = NULLIF(?, '')::DATE, description = ? WHERE task_id = ?";
-	PreparedStatement pstmt = conn.prepareStatement(sql);
-	pstmt.setString(1, tName);
-	pstmt.setString(2, (status != null && !status.isEmpty()) ? status : "未着手");
-	pstmt.setString(3, (priority != null && !priority.isEmpty()) ? priority : "中");
-	pstmt.setString(4, startDate);
-	pstmt.setString(5, dueDate);
-	pstmt.setString(6, description);
-	pstmt.setInt(7, taskIdInt);
-	pstmt.executeUpdate();
-	pstmt.close();
-
-	// 担当者の更新 (一度削除して再登録)
-	PreparedStatement delAssignee = conn.prepareStatement("DELETE FROM task_assignee WHERE task_id = ?");
-	delAssignee.setInt(1, taskIdInt);
-	delAssignee.executeUpdate();
-	delAssignee.close();
-
-	if (userId != null && !userId.isEmpty()) {
-		String insAssignee = "INSERT INTO task_assignee (task_id, user_id) VALUES (?, ?)";
-		PreparedStatement insStmt = conn.prepareStatement(insAssignee);
-		insStmt.setInt(1, taskIdInt);
-		insStmt.setInt(2, Integer.parseInt(userId));
-		insStmt.executeUpdate();
-		insStmt.close();
-	}
 		}
 		// ③ タスクのチェック状態更新
 		else if ("toggleTask".equals(action)) {
@@ -238,10 +157,28 @@ if ("POST".equalsIgnoreCase(request.getMethod()) && request.getParameter("newPro
 		try {
 	Class.forName("org.postgresql.Driver");
 	Connection conn = DriverManager.getConnection(url, dbUser, dbPassword);
-	String sql = "INSERT INTO project (project_name, description) VALUES (?, ?)";
+
+	String sql = "INSERT INTO project " + "(project_name, description, user_id, org_id) "
+			+ "VALUES (?, ?, ?, ?)";
+
 	PreparedStatement pstmt = conn.prepareStatement(sql);
+
 	pstmt.setString(1, newProjectName);
 	pstmt.setString(2, "");
+
+	if (activeOrgId == null) {
+
+		// 個人モード
+		pstmt.setInt(3, loginUserId);
+		pstmt.setNull(4, Types.INTEGER);
+
+	} else {
+
+		// 団体モード
+		pstmt.setNull(3, Types.INTEGER);
+		pstmt.setInt(4, activeOrgId);
+	}
+
 	pstmt.executeUpdate();
 	pstmt.close();
 	conn.close();
@@ -263,10 +200,16 @@ if ("POST".equalsIgnoreCase(request.getMethod()) && request.getParameter("newPro
 <title>タスク管理アプリ - プロジェクト一覧</title>
 <link rel="stylesheet" href="css/common.css">
 <link rel="stylesheet" href="css/project.css">
+<link rel="stylesheet" href="css/assignee-editor.css">
+<link rel="stylesheet" href="css/task-modal.css">
+
+<script src="js/assignee-editor.js" defer></script>
+<script src="js/tag-editor.js" defer></script>
+<script src="js/task-modal.js" defer></script>
 
 </head>
 <body class="${themeValue}-theme font-${themeFontSize}"
-      style="--custom-bg-color: ${themeBgColor};
+	style="--custom-bg-color: ${themeBgColor};
              --custom-text-color: ${themeTextColor};">
 
 	<%
@@ -307,12 +250,18 @@ if ("POST".equalsIgnoreCase(request.getMethod()) && request.getParameter("newPro
 							Connection connSelect = DriverManager.getConnection(url, dbUser, dbPassword);
 
 							String sqlSelect = "SELECT p.project_id, p.project_name, " + "COUNT(t.task_id) AS total_tasks, "
-							+ "SUM(CASE WHEN t.status = '完了' THEN 1 ELSE 0 END) AS checked_tasks " + "FROM project p "
-							+ "LEFT JOIN task t ON p.project_id = t.project_id " + "GROUP BY p.project_id, p.project_name "
-							+ "ORDER BY p.project_id DESC";
+							+ "SUM(CASE WHEN t.status = '完了' " + "THEN 1 ELSE 0 END) AS checked_tasks " + "FROM project p "
+							+ "LEFT JOIN task t " + "ON p.project_id = t.project_id "
+							+ (activeOrgId == null
+									? "WHERE p.user_id = ? AND p.org_id IS NULL "
+									: "WHERE p.org_id = ? AND p.user_id IS NULL ")
+							+ "GROUP BY p.project_id, p.project_name " + "ORDER BY p.project_id DESC";
 
-							Statement stmtSelect = connSelect.createStatement();
-							ResultSet rs = stmtSelect.executeQuery(sqlSelect);
+							PreparedStatement stmtSelect = connSelect.prepareStatement(sqlSelect);
+
+							stmtSelect.setInt(1, activeOrgId == null ? loginUserId : activeOrgId);
+
+							ResultSet rs = stmtSelect.executeQuery();
 
 							while (rs.next()) {
 								int dbProjectId = rs.getInt("project_id");
@@ -388,8 +337,8 @@ if ("POST".equalsIgnoreCase(request.getMethod()) && request.getParameter("newPro
 					<div class="bottom-task-header">
 						<h2 id="bottomProjectTitle">タスク一覧</h2>
 						<div class="bottom-header-actions">
-							<button class="btn-primary-custom custom-theme-accent" onclick="addNewTask()">+
-								タスクを追加</button>
+							<button class="btn-primary-custom custom-theme-accent"
+								onclick="addNewTask()">+ タスクを追加</button>
 							<button class="btn-secondary-custom"
 								onclick="alert('マイタスクに追加機能')">+ マイタスクに追加</button>
 						</div>
@@ -412,79 +361,8 @@ if ("POST".equalsIgnoreCase(request.getMethod()) && request.getParameter("newPro
 
 					<div class="modal-actions">
 						<button class="btn-cancel" onclick="closeProjectModal()">キャンセル</button>
-						<button class="btn-save custom-theme-accent" onclick="submitNewProject()">保存</button>
-					</div>
-				</div>
-			</div>
-
-			<!-- タスク追加・編集用モーダル -->
-			<div id="taskModal" class="modal-overlay">
-				<div class="modal-content">
-					<h3 id="taskModalTitle">タスクの追加</h3>
-
-					<div class="modal-form-group">
-						<label>タスク名 <span style="color: red;">*</span></label> <input
-							type="text" id="modalTaskName" placeholder="例：要件定義書の作成">
-					</div>
-
-					<div class="modal-row">
-						<div class="modal-form-group">
-							<label>状態</label> <select id="modalStatus">
-								<option value="未着手">未着手</option>
-								<option value="進行中">進行中</option>
-								<option value="完了">完了</option>
-							</select>
-						</div>
-						<div class="modal-form-group">
-							<label>優先度</label> <select id="modalPriority">
-								<option value="低">低</option>
-								<option value="中" selected>中</option>
-								<option value="高">高</option>
-							</select>
-						</div>
-					</div>
-
-					<div class="modal-row">
-						<div class="modal-form-group">
-							<label>開始日</label> <input type="date" id="modalStartDate">
-						</div>
-						<div class="modal-form-group">
-							<label>期限</label> <input type="date" id="modalDueDate">
-						</div>
-					</div>
-
-					<div class="modal-form-group">
-						<label>担当者</label> <select id="modalUserId">
-							<option value="">未設定</option>
-							<%
-							try {
-								Class.forName("org.postgresql.Driver");
-								Connection userConn = DriverManager.getConnection(url, dbUser, dbPassword);
-								Statement userStmt = userConn.createStatement();
-								ResultSet userRs = userStmt.executeQuery("SELECT user_id, user_name FROM users ORDER BY user_id");
-								while (userRs.next()) {
-							%>
-							<option value="<%=userRs.getInt("user_id")%>"><%=userRs.getString("user_name")%></option>
-							<%
-							}
-							userRs.close();
-							userStmt.close();
-							userConn.close();
-							} catch (Exception e) {
-							}
-							%>
-						</select>
-					</div>
-
-					<div class="modal-form-group">
-						<label>説明</label>
-						<textarea id="modalDescription" rows="4"
-							placeholder="タスクの詳細や備考を入力..."></textarea>
-					</div>
-
-					<div class="modal-actions">
-						<button class="btn-cancel" onclick="closeTaskModal()">キャンセル</button>
-						<button class="btn-save custom-theme-accent" onclick="submitTaskModal()">保存</button>
+						<button class="btn-save custom-theme-accent"
+							onclick="submitNewProject()">保存</button>
 					</div>
 				</div>
 			</div>
@@ -506,8 +384,7 @@ if ("POST".equalsIgnoreCase(request.getMethod()) && request.getParameter("newPro
 			<div id="projectDeleteModal" class="modal-overlay">
 				<div class="modal-content delete-modal-content">
 					<h3>プロジェクトの削除</h3>
-					<p id="projectDeleteMessage"
-						style="margin: 15px 0 25px 0;"></p>
+					<p id="projectDeleteMessage" style="margin: 15px 0 25px 0;"></p>
 					<div class="modal-actions"
 						style="text-align: center; border-top: none; padding-top: 0; margin-top: 0;">
 						<button class="btn-cancel" onclick="closeProjectDeleteModal()">キャンセル</button>
@@ -522,8 +399,6 @@ if ("POST".equalsIgnoreCase(request.getMethod()) && request.getParameter("newPro
 				let currentRawProjectId = null;
 				let targetTaskIdForDelete = null;
 				let targetProjectIdForDelete = null;
-				let taskModalMode = 'add'; // 'add' または 'edit'
-				let targetTaskIdForEdit = null;
 
 				// 上下リサイズ機能
 				const splitter = document.getElementById('splitter');
@@ -656,81 +531,20 @@ if ("POST".equalsIgnoreCase(request.getMethod()) && request.getParameter("newPro
 						});
 				}
 
+
 				function addNewTask() {
-					if (!currentRawProjectId) {
-						alert("プロジェクトが選択されていません。");
-						return;
-					}
-					taskModalMode = 'add';
-					targetTaskIdForEdit = null;
-					document.getElementById("taskModalTitle").innerText = "タスクの追加";
-					document.getElementById("modalTaskName").value = "";
-					document.getElementById("modalStatus").value = "未着手";
-					document.getElementById("modalPriority").value = "中";
-					document.getElementById("modalStartDate").value = "";
-					document.getElementById("modalDueDate").value = "";
-					document.getElementById("modalUserId").value = "";
-					document.getElementById("modalDescription").value = "";
-					
-					document.getElementById("taskModal").style.display = "flex";
-				}
 
-				function openEditTaskModal(taskId, taskName, status, priority, startDate, dueDate, userId, description) {
-					taskModalMode = 'edit';
-					targetTaskIdForEdit = taskId;
-					document.getElementById("taskModalTitle").innerText = "タスクの編集";
-					document.getElementById("modalTaskName").value = taskName;
-					document.getElementById("modalStatus").value = status;
-					document.getElementById("modalPriority").value = priority;
-					document.getElementById("modalStartDate").value = startDate;
-					document.getElementById("modalDueDate").value = dueDate;
-					document.getElementById("modalUserId").value = (userId === "0" || userId === "null") ? "" : userId;
-					document.getElementById("modalDescription").value = description;
-					
-					document.getElementById("taskModal").style.display = "flex";
-				}
+				    if (!currentRawProjectId) {
+				        alert("プロジェクトが選択されていません。");
+				        return;
+				    }
 
-				function closeTaskModal() {
-					document.getElementById("taskModal").style.display = "none";
-				}
-
-				function submitTaskModal() {
-					const taskName = document.getElementById("modalTaskName").value;
-					const status = document.getElementById("modalStatus").value;
-					const priority = document.getElementById("modalPriority").value;
-					const startDate = document.getElementById("modalStartDate").value;
-					const dueDate = document.getElementById("modalDueDate").value;
-					const userId = document.getElementById("modalUserId").value;
-					const description = document.getElementById("modalDescription").value;
-					
-					if (!taskName || taskName.trim() === "") {
-						alert("タスク名を入力してください。");
-						return;
-					}
-
-					const params = new URLSearchParams();
-					if (taskModalMode === 'add') {
-						params.append('action', 'addTask');
-						params.append('projectId', currentRawProjectId);
-					} else {
-						params.append('action', 'editTask');
-						params.append('taskId', targetTaskIdForEdit);
-					}
-					params.append('taskName', taskName);
-					params.append('status', status);
-					params.append('priority', priority);
-					params.append('startDate', startDate);
-					params.append('dueDate', dueDate);
-					params.append('userId', userId);
-					params.append('description', description);
-					
-					fetch('projects.jsp', {
-						method: 'POST',
-						body: params
-					}).then(() => {
-						closeTaskModal();
-						loadTasksFromDB();
-					});
+				    TaskModal.open({
+				        mode: "add",
+				        projectId: currentRawProjectId,
+				        status: "未着手",
+				        returnTo: "projects"
+				    });
 				}
 				
 				function openDeleteModal(taskId, taskName) {
@@ -910,5 +724,8 @@ if ("POST".equalsIgnoreCase(request.getMethod()) && request.getParameter("newPro
 
 		</main>
 	</div>
+
+	<jsp:include page="/task/taskModal.jsp" />
+
 </body>
 </html>
