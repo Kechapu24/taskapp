@@ -161,6 +161,7 @@
 			badge.addEventListener('mouseenter', placeCard);
 			badge.addEventListener('focusin', placeCard);
 			window.addEventListener('resize', placeCard);
+			window.addEventListener('scroll', placeCard, true);
 		})();
 	</script>
 	<jsp:include page="/common/icon_modal.jsp" />
