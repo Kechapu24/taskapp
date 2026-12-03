@@ -63,9 +63,7 @@ public class NotificationDAO {
               + "t.task_name, "
               + "p.project_name "
               + "FROM notification n "
-              + "LEFT JOIN task t "
-              + "ON n.task_id = t.task_id "
-              + "LEFT JOIN project p "
+              + "LEFT JOIN task t ON n.task_id = t.task_id " + "LEFT JOIN project p "
               + "ON n.project_id = p.project_id "
               + "WHERE n.user_id = ? "
               + "ORDER BY n.created_at DESC";

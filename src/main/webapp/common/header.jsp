@@ -1,7 +1,293 @@
+
 <%@ page pageEncoding="UTF-8" %>
 
 <header class="content-header">
-	<h1 class="page-title">${pageTitle}</h1>
-	
-	
+
+    <h1 class="page-title">${pageTitle}</h1>
+
+    <% if (session.getAttribute("loginUser") != null) { %>
+
+    <div class="header-notification"
+         id="headerNotification"
+         data-endpoint="<%= request.getContextPath() %>/notificationUpdates">
+
+        <button type="button"
+                id="notificationBell"
+                class="notification-bell"
+                aria-label="通知を開く"
+                aria-expanded="false">
+
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+                <path d="M10 21h4"></path>
+
+            </svg>
+
+            <span id="notificationBadge"
+                  class="notification-badge"
+                  hidden>0</span>
+        </button>
+
+        <div id="notificationDropdown"
+             class="notification-dropdown"
+             hidden>
+
+            <div class="notification-dropdown-header">
+                <strong>通知</strong>
+                <span id="notificationUnreadText">未読 0件</span>
+            </div>
+
+            <div id="notificationList"
+                 class="notification-list">
+
+                <div class="notification-empty">
+                    通知を読み込んでいます...
+                </div>
+
+            </div>
+
+            <a href="<%= request.getContextPath() %>/notifications.jsp"
+               class="notification-all-link">
+                すべての通知を見る
+            </a>
+
+        </div>
+
+    </div>
+
+    <% } %>
+
 </header>
+
+<% if (session.getAttribute("loginUser") != null) { %>
+
+<div id="notificationToast" class="notification-toast">
+    新しい通知があります
+</div>
+
+<script>
+(function () {
+
+    const root = document.getElementById("headerNotification");
+
+    if (!root) {
+        return;
+    }
+
+    const endpoint = root.dataset.endpoint;
+    const bell = document.getElementById("notificationBell");
+    const badge = document.getElementById("notificationBadge");
+    const dropdown = document.getElementById("notificationDropdown");
+    const list = document.getElementById("notificationList");
+    const unreadText = document.getElementById("notificationUnreadText");
+    const toast = document.getElementById("notificationToast");
+
+    let knownIds = null;
+    let toastTimer = null;
+
+    function getIcon(type) {
+        const icons = {
+            TASK_CREATED: "➕",
+            TASK_ASSIGNED: "👤",
+            STATUS_CHANGED: "🔄",
+            TASK_COMPLETED: "✅",
+            COMMENT_ADDED: "💬",
+            MENTION: "📣",
+            COMMENT_REPLY: "↩️",
+            PRIORITY_CHANGED: "⚡",
+            PROJECT_INVITED: "📩",
+            PROJECT_JOINED: "👥",
+            PROJECT_LEFT: "🚪",
+            PROJECT_REMOVED: "⚠️",
+            FILE_ATTACHED: "📎",
+            REVIEW_REQUESTED: "📝"
+        };
+
+        return icons[type] || "🔔";
+    }
+
+    function showToast() {
+
+        toast.classList.add("show");
+
+        clearTimeout(toastTimer);
+
+        toastTimer = setTimeout(function () {
+            toast.classList.remove("show");
+        }, 3000);
+    }
+
+    function createNotification(item) {
+
+        const row = document.createElement("a");
+
+        row.className = "notification-row";
+
+        if (!item.isRead) {
+            row.classList.add("unread");
+        }
+
+        row.href = "<%= request.getContextPath() %>/notifications.jsp";
+
+        const icon = document.createElement("span");
+        icon.className = "notification-row-icon";
+        icon.textContent = getIcon(item.type);
+
+        const content = document.createElement("span");
+        content.className = "notification-row-content";
+
+        const message = document.createElement("span");
+        message.className = "notification-row-message";
+        message.textContent = item.message || "新しい通知があります";
+
+        const detail = document.createElement("span");
+        detail.className = "notification-row-detail";
+
+        const details = [];
+
+        if (item.taskName) {
+            details.push("タスク：" + item.taskName);
+        }
+
+        if (item.projectName) {
+            details.push("プロジェクト：" + item.projectName);
+        }
+
+        detail.textContent = details.join(" / ");
+
+        const date = document.createElement("span");
+        date.className = "notification-row-date";
+        date.textContent = item.createdAt || "";
+
+        content.appendChild(message);
+        content.appendChild(detail);
+        content.appendChild(date);
+
+        row.appendChild(icon);
+        row.appendChild(content);
+
+        if (!item.isRead) {
+            const dot = document.createElement("span");
+            dot.className = "notification-row-dot";
+            row.appendChild(dot);
+        }
+
+        return row;
+    }
+
+    function updateDisplay(data) {
+
+        const count = Number(data.unreadCount) || 0;
+
+        badge.textContent = count > 99 ? "99+" : count;
+        badge.hidden = count === 0;
+
+        unreadText.textContent = "未読 " + count + "件";
+
+        list.replaceChildren();
+
+        if (!data.notifications || data.notifications.length === 0) {
+
+            const empty = document.createElement("div");
+            empty.className = "notification-empty";
+            empty.textContent = "現在、通知はありません。";
+
+            list.appendChild(empty);
+
+            return;
+        }
+
+        data.notifications.forEach(function (item) {
+            list.appendChild(createNotification(item));
+        });
+    }
+
+    async function refreshNotifications() {
+
+        try {
+
+            const response = await fetch(endpoint, {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                return;
+            }
+
+            const data = await response.json();
+
+            const currentIds = new Set(
+                (data.notifications || []).map(function (item) {
+                    return item.id;
+                })
+            );
+
+            // 初回取得ではトーストを出さない
+            if (knownIds !== null) {
+
+                let hasNewNotification = false;
+
+                currentIds.forEach(function (id) {
+                    if (!knownIds.has(id)) {
+                        hasNewNotification = true;
+                    }
+                });
+
+                if (hasNewNotification) {
+                    showToast();
+                }
+            }
+
+            knownIds = currentIds;
+
+            updateDisplay(data);
+
+        } catch (error) {
+            console.error("通知の取得に失敗しました。", error);
+        }
+    }
+
+    bell.addEventListener("click", function () {
+
+        const isOpen = !dropdown.hidden;
+
+        dropdown.hidden = isOpen;
+        bell.setAttribute("aria-expanded", String(!isOpen));
+
+        if (!isOpen) {
+            refreshNotifications();
+        }
+    });
+
+    document.addEventListener("click", function (event) {
+
+        if (!root.contains(event.target)) {
+            dropdown.hidden = true;
+            bell.setAttribute("aria-expanded", "false");
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+
+        if (event.key === "Escape") {
+            dropdown.hidden = true;
+            bell.setAttribute("aria-expanded", "false");
+        }
+    });
+
+    // 初回取得後、15秒ごとに更新
+    refreshNotifications();
+    setInterval(refreshNotifications, 15000);
+
+})();
+</script>
+
+<% } %>
