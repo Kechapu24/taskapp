@@ -1,0 +1,889 @@
+@charset "UTF-8";
+
+/* =========================================
+   カレンダーページ：共通テーマ対応
+   ========================================= */
+
+/* テーマ別アクセントカラー */
+
+body {
+    --saturday-bg: #e8f0fe;
+    --sunday-bg: #fce8e8;
+    --saturday-header-bg: #a5c7fe;
+    --sunday-header-bg: #f8a5a5;
+    --saturday-text: #1d4ed8;
+    --sunday-text: #b91c1c;
+
+    --calendar-accent: #1b6ef3;
+    --calendar-accent-hover: #1557b0;
+    --calendar-accent-text: #ffffff;
+
+    --calendar-selected-bg: #e8f0fe;
+    --calendar-selected-text: #1b6ef3;
+    --calendar-selected-border: #1b6ef3;
+}
+
+body.dark-theme {
+    --saturday-bg: #1b2839;
+    --sunday-bg: #302024;
+    --saturday-header-bg: #203653;
+    --sunday-header-bg: #49262b;
+    --saturday-text: #93c5fd;
+    --sunday-text: #fca5a5;
+
+    --calendar-selected-bg: #203653;
+    --calendar-selected-text: #93c5fd;
+    --calendar-selected-border: #60a5fa;
+}
+
+body.custom-theme {
+    --calendar-accent: var(--custom-bg-color);
+    --calendar-accent-text: var(--custom-text-color);
+
+    --calendar-accent-hover: color-mix(in srgb,
+        var(--custom-bg-color) 80%,
+        var(--custom-text-color) 20%);
+
+    --calendar-selected-bg: color-mix(in srgb,
+        var(--custom-bg-color) 50%, #ffffff 50%);
+
+    --calendar-selected-text: color-mix(in srgb,
+        var(--custom-text-color) 50%, #000000 50%);
+
+    --calendar-selected-border: var(--custom-bg-color);
+}
+
+
+/* カレンダー全体の背景 */
+
+.calendar-container {
+    padding: 15px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    border-radius: 0px;
+    box-shadow: none;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.calendar-header {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+
+/* 新規タスク作成・保存ボタン */
+
+.btn-create-task {
+    background-color: var(--calendar-accent);
+    color: var(--calendar-accent-text);
+    border: none;
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background 0.2s;
+    white-space: nowrap;
+}
+
+.btn-create-task:hover {
+    background-color: var(--calendar-accent-hover);
+}
+
+.btn-save {
+    background: var(--calendar-accent);
+    color: var(--calendar-accent-text);
+    border: none;
+    padding: 10px 24px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
+.btn-save:hover {
+    background: var(--calendar-accent-hover);
+}
+
+
+/* プロジェクト・担当者絞り込み */
+
+.filter-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 5px;
+}
+
+.filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.filter-group-row2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.filter-label {
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: var(--ui-muted);
+    min-width: 55px;
+}
+
+.legend-item,
+.assignee-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    padding: 4px 10px;
+    border-radius: 16px;
+    background-color: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s;
+    color: var(--ui-text);
+}
+
+.legend-item:hover,
+.assignee-item:hover {
+    background-color: var(--ui-hover);
+}
+
+.legend-item.active,
+.assignee-item.active {
+    background-color: var(--calendar-selected-bg);
+    border-color: var(--calendar-selected-border);
+    font-weight: bold;
+    color: var(--calendar-selected-text);
+}
+
+.legend-item.inactive,
+.assignee-item.inactive {
+    opacity: 0.4;
+    background-color: var(--ui-column);
+}
+
+
+/* 今日・週・月の切替ボタン */
+
+.view-switch {
+    display: flex;
+    background: var(--ui-column);
+    border-radius: 6px;
+    padding: 3px;
+}
+
+.view-switch button {
+    border: none;
+    background: transparent;
+    padding: 6px 16px;
+    cursor: pointer;
+    font-weight: bold;
+    color: var(--ui-muted);
+    border-radius: 4px;
+    transition: 0.2s;
+}
+
+.view-switch button:hover {
+    background: var(--ui-hover);
+}
+
+.view-switch button.active {
+    background: var(--calendar-selected-bg);
+    color: var(--calendar-selected-text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+
+/* 日付移動ボタン */
+
+.date-nav-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 5px;
+}
+
+.date-nav-wrapper button {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: 4px;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--ui-text);
+    transition: 0.2s;
+}
+
+.date-nav-wrapper button:hover {
+    background: var(--ui-hover);
+    border-color: var(--ui-border);
+}
+
+.month-nav {
+    font-size: 1.2rem;
+    font-weight: bold;
+    min-width: 150px;
+    text-align: center;
+    color: var(--ui-text);
+}
+
+
+/* カレンダー表示領域 */
+
+.view-wrapper {
+    flex: 1;
+    overflow: hidden;
+    display: none;
+    flex-direction: column;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: 4px;
+}
+
+.view-wrapper.active {
+    display: flex;
+}
+
+
+/* タスクのステータスカラー */
+
+.status-normal {
+    border-color: #2563eb;
+    background-color: #eff6ff;
+    color: #1e40af;
+}
+
+.status-overdue {
+    border-color: #0f172a;
+    background-color: #f8fafc;
+    color: #0f172a;
+}
+
+.status-completed {
+    border-color: #94a3b8;
+    background-color: #f1f5f9;
+    color: #64748b;
+    opacity: 0.75;
+}
+
+
+/* =========================================
+   月表示
+   ========================================= */
+
+.grid-body-scroll {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+}
+
+.grid-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: var(--ui-column);
+    border-bottom: 2px solid var(--ui-border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.day-name {
+    padding: 10px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 0.9rem;
+    border-right: 1px solid var(--ui-border);
+    color: var(--ui-text);
+}
+
+.day-name:last-child {
+    border-right: none;
+}
+
+
+/* 土曜日・日曜日 */
+
+.day-name.saturday {
+    color: var(--saturday-text);
+    background-color: var(--saturday-header-bg);
+}
+
+.day-name.sunday {
+    color: var(--sunday-text);
+    background-color: var(--sunday-header-bg);
+}
+
+
+/* カレンダーの境界線 */
+
+.week-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    min-height: 130px;
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.week-row:last-child {
+    border-bottom: none;
+}
+
+.day-cell {
+    border-right: 1px solid var(--ui-border);
+    padding: 6px;
+    box-sizing: border-box;
+    position: relative;
+}
+
+.day-cell:last-child {
+    border-right: none;
+}
+
+.day-cell:nth-child(6) {
+    background-color: var(--saturday-bg);
+}
+
+.day-cell:nth-child(7) {
+    background-color: var(--sunday-bg);
+}
+
+.day-cell.other-month {
+    opacity: 0.45;
+}
+
+
+/* カレンダーの文字色 */
+
+.date-number {
+    font-size: 0.85rem;
+    color: var(--ui-text);
+    display: inline-block;
+    padding: 2px 6px;
+    font-weight: bold;
+    z-index: 2;
+    position: relative;
+}
+
+
+/* 今日の日付 */
+
+.date-number.today-mark {
+    background: var(--calendar-accent);
+    color: var(--calendar-accent-text);
+    border-radius: 12px;
+}
+
+
+/* 月表示のタスクバー */
+
+.task-bar-container {
+    position: absolute;
+    top: 28px;
+    left: 0;
+    right: 0;
+    bottom: 4px;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.task-bar {
+    position: absolute;
+    height: 22px;
+    border: 2px solid;
+    border-radius: 3px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    font-size: 0.75rem;
+    background-color: #fff;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    pointer-events: auto;
+    top: calc(var(--slot) * 24px);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    transition: box-shadow 0.2s;
+}
+
+.task-bar:hover {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    z-index: 20;
+}
+
+.task-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: bold;
+    width: 100%;
+    pointer-events: none;
+}
+
+.project-square {
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    line-height: 1;
+    margin-right: 1px;
+}
+
+.task-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    pointer-events: none;
+    color: #333;
+}
+
+
+/* 表示しきれないタスクの件数 */
+
+.more-badge {
+    position: absolute;
+    height: 22px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    font-size: 0.75rem;
+    font-weight: bold;
+    background-color: #1e293b;
+    color: #ffffff;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    pointer-events: auto;
+    top: calc(var(--slot) * 24px);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition: background 0.2s;
+    z-index: 15;
+}
+
+.more-badge:hover {
+    background-color: #0f172a;
+}
+
+body.dark-theme .more-badge {
+    background-color: var(--ui-hover);
+    color: var(--ui-text);
+}
+
+body.dark-theme .more-badge:hover {
+    background-color: var(--ui-selected);
+}
+
+
+/* =========================================
+   週表示
+   ========================================= */
+
+.week-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    overflow: hidden;
+}
+
+.week-grid-body {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+}
+
+.week-grid-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: var(--ui-column);
+    border-bottom: 2px solid var(--ui-border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    flex-shrink: 0;
+}
+
+.week-bg-grid-wrapper {
+    position: relative;
+    flex: 1;
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+}
+
+.week-bg-grid {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.week-bg-col {
+    border-right: 1px solid var(--ui-border);
+    box-sizing: border-box;
+}
+
+.week-bg-col:last-child {
+    border-right: none;
+}
+
+.week-bg-col:nth-child(6) {
+    background-color: var(--saturday-bg);
+}
+
+.week-bg-col:nth-child(7) {
+    background-color: var(--sunday-bg);
+}
+
+
+/* 週表示のタスクバー */
+
+.week-task-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.week-task-bar {
+    position: absolute;
+    height: 44px;
+    border: 2px solid;
+    border-radius: 4px;
+    padding: 4px 8px;
+    box-sizing: border-box;
+    font-size: 0.78rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.week-task-bar:hover {
+    z-index: 10;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+}
+
+.week-task-title {
+    font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #333;
+}
+
+.week-task-info {
+    font-size: 0.7rem;
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #333;
+}
+
+
+/* 月・週表示のタスクバー：ダークテーマ */
+
+body.dark-theme .task-bar.status-normal,
+body.dark-theme .week-task-bar.status-normal {
+    background-color: #192e48;
+    border-color: #60a5fa;
+    color: #bfdbfe;
+}
+
+body.dark-theme .task-bar.status-overdue,
+body.dark-theme .week-task-bar.status-overdue {
+    background-color: #252525;
+    border-color: #e2e8f0;
+    color: #f1f5f9;
+}
+
+body.dark-theme .task-bar.status-completed,
+body.dark-theme .week-task-bar.status-completed {
+    background-color: #303030;
+    border-color: #64748b;
+    color: #cdcdcd;
+}
+
+body.dark-theme .task-name,
+body.dark-theme .week-task-title,
+body.dark-theme .week-task-info {
+    color: inherit;
+}
+
+
+/* =========================================
+   今日のタスク一覧
+   ========================================= */
+
+.today-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 15px;
+    padding: 20px;
+    overflow-y: auto;
+    height: 100%;
+    align-content: flex-start;
+    background: var(--ui-column);
+}
+
+.no-task-msg {
+    padding: 30px;
+    text-align: center;
+    color: var(--ui-muted);
+    font-size: 1.1rem;
+    grid-column: 1 / -1;
+}
+
+.today-card {
+    background: var(--ui-card);
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    padding: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    border-left-width: 5px;
+    border-left-style: solid;
+    color: var(--ui-text);
+}
+
+.today-card .proj-label {
+    font-size: 0.75rem;
+    color: var(--ui-muted);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: bold;
+}
+
+.today-card .card-title {
+    font-size: 0.95rem;
+    font-weight: bold;
+    margin: 0 0 8px 0;
+    color: var(--ui-text);
+    line-height: 1.3;
+}
+
+.today-card .card-meta {
+    font-size: 0.8rem;
+    color: var(--ui-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+
+/* =========================================
+   カレンダー：モーダルのテーマ対応
+   ========================================= */
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.modal-content {
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    width: 620px;
+    max-width: 92%;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: var(--ui-column);
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.modal-header h3 {
+    color: var(--ui-text);
+}
+
+
+/* モーダルの詳細・編集タブ */
+
+.modal-tabs {
+    display: flex;
+    gap: 8px;
+}
+
+.modal-tab-btn {
+    background: transparent;
+    border: none;
+    font-size: 1rem;
+    font-weight: bold;
+    color: var(--ui-muted);
+    padding: 6px 16px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.modal-tab-btn.active {
+    background: var(--calendar-accent);
+    color: var(--calendar-accent-text);
+}
+
+.modal-close {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--ui-muted);
+    line-height: 1;
+}
+
+.modal-close:hover {
+    color: var(--ui-text);
+}
+
+.modal-body {
+    padding: 24px;
+    font-size: 0.95rem;
+    color: var(--ui-text);
+    max-height: 75vh;
+    overflow-y: auto;
+}
+
+.tab-pane {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.tab-pane.active {
+    display: flex;
+}
+
+.modal-row {
+    display: flex;
+    gap: 12px;
+    line-height: 1.5;
+}
+
+.modal-row strong {
+    min-width: 95px;
+    color: var(--ui-muted);
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.modal-row span {
+    word-break: break-all;
+    flex: 1;
+    color: var(--ui-text);
+}
+
+
+/* モーダルの入力フォーム */
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    font-weight: bold;
+    color: var(--ui-text);
+    font-size: 0.9rem;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    box-sizing: border-box;
+    color: var(--ui-text);
+    background-color: var(--ui-input);
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--calendar-selected-border);
+}
+
+.form-control::placeholder {
+    color: var(--ui-muted);
+}
+
+body.dark-theme .form-control {
+    color-scheme: dark;
+}
+
+.form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.modal-footer {
+    padding: 16px 24px;
+    background: var(--ui-column);
+    border-top: 1px solid var(--ui-border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}

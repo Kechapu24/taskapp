@@ -461,16 +461,16 @@
 }
 
 .cancel-button {
-	padding: 8px 14px;
-	background: #bdc3c7;
-	color: white;
-	border: none;
-	border-radius: 6px;
-	cursor: pointer;
+    padding: 8px 14px;
+    background: var(--ui-column);
+    color: var(--ui-text);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
 }
 
 .cancel-button:hover {
-	background: #95a5a6;
+    background: var(--ui-hover);
 }
 
 .delete-button {

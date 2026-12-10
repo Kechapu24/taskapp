@@ -324,7 +324,7 @@
 	transform: translate(-50%, -50%);
 	width: 30px;
 	height: 3px;
-	background-color: #ccc;
+	background-color: var(--ui-muted);
 	border-radius: 2px;
 }
 
@@ -694,7 +694,7 @@
 	text-align: left;
 	cursor: pointer;
 	font-size: 13px;
-	border-bottom: 1px solid #f0f2f5;
+	border-bottom: 1px solid var(--ui-border);
 }
 
 .dropdown-edit-item:hover {
@@ -788,12 +788,12 @@
 }
 
 .btn-cancel {
-	background-color: #e0e0e0;
-	color: #333;
+	background-color: var(--ui-column);
+	color: var(--ui-text);
 }
 
 .btn-cancel:hover {
-	background-color: #d0d0d0;
+	background-color: 	var(--ui-hover);
 }
 
 .btn-save {
