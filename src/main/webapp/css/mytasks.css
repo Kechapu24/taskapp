@@ -937,19 +937,19 @@ body.custom-theme .task-check {
    ========================================== */
 
 body.dark-theme .mytasks-container {
-    background-color: #171717;
+    background-color: var(--ui-bg);
 }
 
 body.dark-theme .left-column,
 body.dark-theme .right-column {
-    background-color: #303030;
+    background-color: var(--ui-column);
     color: var(--ui-text);
     border-color: var(--ui-border);
 }
 
 body.dark-theme .assigned-task-card,
 body.dark-theme .personal-task-item {
-    background-color: #212121;
+    background-color: var(--ui-card);
     color: var(--ui-text);
     border-color: var(--ui-border);
 }
@@ -1141,17 +1141,17 @@ body.dark-theme .pti-name.completed-task {
 
 /* 外側：白 */
 body:not(.dark-theme) .mytasks-container {
-    background-color: #ffffff !important;
+    background-color: var(--ui-bg) !important;
 }
 
 /* 左右のパネル：薄いグレー */
 body:not(.dark-theme) .mytasks-container > .left-column,
 body:not(.dark-theme) .mytasks-container > .right-column {
-    background-color: #f4f6f8 !important;
+    background-color: var(--ui-column) !important;
 }
 
 /* タスクカード：白 */
 body:not(.dark-theme) .mytasks-container .assigned-task-card,
 body:not(.dark-theme) .mytasks-container .personal-task-item {
-    background-color: #ffffff !important;
+    background-color: var(--ui-card) !important;
 }

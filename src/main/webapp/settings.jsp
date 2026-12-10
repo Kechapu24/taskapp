@@ -2,6 +2,7 @@
 	pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*"%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+<%@ include file="common/mode.jsp"%>
 <%
 request.setCharacterEncoding("UTF-8");
 
@@ -17,7 +18,7 @@ if ("POST".equalsIgnoreCase(request.getMethod())) {
 	String url = "jdbc:postgresql://172.16.1.119:5432/taskapp";
 	String dbUser = "taskuser";
 	String dbPass = "taskpass";
-	int currentUserId = 1;
+	int currentUserId = loginUserId;
 
 	if (theme != null && fontSize != null) {
 		try {
@@ -51,6 +52,8 @@ if ("POST".equalsIgnoreCase(request.getMethod())) {
 	}
 		} catch (Exception e) {
 	e.printStackTrace();
+	response.sendError(500, "設定の保存に失敗しました");
+	return;
 		}
 
 		// セッションも同期更新
@@ -58,6 +61,7 @@ if ("POST".equalsIgnoreCase(request.getMethod())) {
 		session.setAttribute("currentFontSize", fontSize);
 		session.setAttribute("currentBgColor", bgColor);
 		session.setAttribute("currentTextColor", textColor);
+		session.setAttribute("themeUserId", loginUserId);
 	}
 
 	// JavaScriptからの非同期通信(Ajax)の場合はレスポンスを返して処理を終了
@@ -67,55 +71,18 @@ if ("POST".equalsIgnoreCase(request.getMethod())) {
 	}
 }
 
-// ==========================================
-// ② 設定読み込み処理（初回表示・画面描画用）
-// ==========================================
-String currentTheme = (String) session.getAttribute("currentTheme");
-String currentBgColor = (String) session.getAttribute("currentBgColor");
-String currentTextColor = (String) session.getAttribute("currentTextColor");
-String currentFontSize = (String) session.getAttribute("currentFontSize");
-
-// セッションにデータがない場合のみDBから取得
-if (currentTheme == null) {
-	String url = "jdbc:postgresql://172.16.1.119:5432/taskapp";
-	String dbUser = "taskuser";
-	String dbPass = "taskpass";
-
-	currentTheme = "light";
-	currentBgColor = "#ffffff";
-	currentTextColor = "#333333";
-	currentFontSize = "medium";
-
-	int currentUserId = 1;
-
-	try {
-		Class.forName("org.postgresql.Driver");
-		try (Connection conn = DriverManager.getConnection(url, dbUser, dbPass);
-		PreparedStatement pstmt = conn.prepareStatement(
-				"SELECT theme, bg_color, text_color, font_size FROM user_settings WHERE user_id = ?")) {
-
-	pstmt.setInt(1, currentUserId);
-
-	try (ResultSet rs = pstmt.executeQuery()) {
-		if (rs.next()) {
-			currentTheme = rs.getString("theme");
-			currentBgColor = rs.getString("bg_color");
-			currentTextColor = rs.getString("text_color");
-			currentFontSize = rs.getString("font_size");
-		}
-	}
-		}
-	} catch (Exception e) {
-		e.printStackTrace();
-	}
-
-	// 取得した値をセッションに保存
-	session.setAttribute("currentTheme", currentTheme);
-	session.setAttribute("currentBgColor", currentBgColor);
-	session.setAttribute("currentTextColor", currentTextColor);
-	session.setAttribute("currentFontSize", currentFontSize);
-}
+//==========================================
+//② 設定読み込み処理（初回表示・画面描画用）
+//==========================================
 %>
+<jsp:include page="common/theme.jsp" />
+<%
+String currentTheme = (String) request.getAttribute("themeValue");
+String currentBgColor = (String) request.getAttribute("themeBgColor");
+String currentTextColor = (String) request.getAttribute("themeTextColor");
+String currentFontSize = (String) request.getAttribute("themeFontSize");
+%>
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>

@@ -481,7 +481,7 @@ try {
 		onclick="closeMoreModalOnBackdrop(event)">
 		<div class="modal-content" style="width: 420px;">
 			<div class="modal-header">
-				<h3 style="margin: 0; font-size: 1.05rem; color: #1e293b;">該当週のタスク一覧</h3>
+				<h3 style="margin: 0; font-size: 1.05rem; color: var(--ui-text);">該当週のタスク一覧</h3>
 				<button type="button" class="modal-close" onclick="closeMoreModal()">×</button>
 			</div>
 			<div class="modal-body" id="moreTasksBody"
@@ -732,7 +732,7 @@ try {
             const projColor = project ? project.color : '#ccc';
             return '<div style="padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 4px; background: var(--ui-column); cursor: pointer; display: flex; flex-direction: column; gap: 4px;" onclick="closeMoreModal(); openTaskModal(\'' + t.id + '\', event)">'
                 + '<div style="font-size:0.75rem; font-weight:bold; color:var(--ui-muted);"><span style="color:' + projColor + ';">■</span> ' + (project ? project.name : 'その他') + '</div>'
-                + '<div style="font-size:0.9rem; font-weight:bold; color:#1e293b;">' + t.name + '</div>'
+                + '<div style="font-size:0.9rem; font-weight:bold; color:var(--ui-text);">' + t.name + '</div>'
                 + '<div style="font-size:0.75rem; color:var(--ui-muted);">[期間] ' + t.startDate + ' 〜 ' + t.dueDate + '</div></div>';
         }).join('');
         document.getElementById('moreTasksModal').style.display = 'flex';
