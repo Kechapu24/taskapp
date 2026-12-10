@@ -18,12 +18,12 @@ public class NotificationDAO {
 		List<Notification> notifications = new ArrayList<>();
 
 		String sql = "SELECT n.notification_id, n.type, n.message, " +
-				"t.task_name, p.project_name, n.created_at, n.is_read " +
-				"FROM notification n " +
-				"LEFT JOINtask t ON n.task_id = t.task_id " +
-				"LEFT JOIN project p ON n.project_id = p.project_id " +
-				"WHERE n.user_id = ? " +
-				"ORDER BY n.created_at DESC";
+		        "t.task_name, p.project_name, n.created_at, n.is_read " +
+		        "FROM notification n " +
+		        "LEFT JOIN task t ON n.task_id = t.task_id " +
+		        "LEFT JOIN project p ON n.project_id = p.project_id " +
+		        "WHERE n.user_id = ? " +
+		        "ORDER BY n.created_at DESC";
 
 		try (
 				Connection conn = DBConnection.getConnection();
@@ -129,4 +129,91 @@ public class NotificationDAO {
 			throw new RuntimeException("メンバー通知の登録に失敗しました", e);
 		}
 	}
+	// 通知を既読・未読に変更する
+	public boolean updateReadStatus(
+	        int userId,
+	        int notificationId,
+	        boolean isRead) {
+
+	    String sql =
+	        "UPDATE notification " +
+	        "SET is_read = ? " +
+	        "WHERE notification_id = ? " +
+	        "AND user_id = ?";
+
+	    try (
+	        Connection conn = DBConnection.getConnection();
+	        PreparedStatement ps = conn.prepareStatement(sql)
+	    ) {
+
+	        ps.setBoolean(1, isRead);
+	        ps.setInt(2, notificationId);
+	        ps.setInt(3, userId);
+
+	        return ps.executeUpdate() > 0;
+
+	    } catch (Exception e) {
+
+	        e.printStackTrace();
+	        throw new RuntimeException(
+	            "通知の既読状態の変更に失敗しました", e
+	        );
+	    }
+	}
+
+
+	// ログインユーザーの通知をすべて既読にする
+	public int markAllAsRead(int userId) {
+
+	    String sql =
+	        "UPDATE notification " +
+	        "SET is_read = TRUE " +
+	        "WHERE user_id = ? " +
+	        "AND is_read = FALSE";
+
+	    try (
+	        Connection conn = DBConnection.getConnection();
+	        PreparedStatement ps = conn.prepareStatement(sql)
+	    ) {
+
+	        ps.setInt(1, userId);
+
+	        return ps.executeUpdate();
+
+	    } catch (Exception e) {
+
+	        e.printStackTrace();
+	        throw new RuntimeException(
+	            "通知の一括既読に失敗しました", e
+	        );
+	    }
+	}
+	// 通知1件の既読・未読状態を変更
+	public boolean updateReadStatus1(
+	        int userId,
+	        int notificationId,
+	        boolean isRead) {
+
+	    String sql = "UPDATE notification " +
+	            "SET is_read = ? " +
+	            "WHERE notification_id = ? AND user_id = ?";
+
+	    try (
+	            Connection conn = DBConnection.getConnection();
+	            PreparedStatement ps = conn.prepareStatement(sql)) {
+
+	        ps.setBoolean(1, isRead);
+	        ps.setInt(2, notificationId);
+	        ps.setInt(3, userId);
+
+	        return ps.executeUpdate() > 0;
+
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	        throw new RuntimeException(
+	                "通知の既読状態の変更に失敗しました", e);
+	    }
+	}
+
+
 }

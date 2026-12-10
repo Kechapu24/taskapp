@@ -9,7 +9,8 @@
 
     <div class="header-notification"
          id="headerNotification"
-         data-endpoint="<%= request.getContextPath() %>/notificationUpdates">
+        data-endpoint="<%= request.getContextPath() %>/notificationUpdates"
+		data-read-endpoint="<%= request.getContextPath() %>/notificationRead">
 
         <button type="button"
                 id="notificationBell"
@@ -34,30 +35,19 @@
                   hidden>0</span>
         </button>
 
-        <div id="notificationDropdown"
-             class="notification-dropdown"
-             hidden>
+<div class="notification-dropdown-header">
 
-            <div class="notification-dropdown-header">
-                <strong>通知</strong>
-                <span id="notificationUnreadText">未読 0件</span>
-            </div>
+    <strong>通知</strong>
 
-            <div id="notificationList"
-                 class="notification-list">
+    <span id="notificationUnreadText">未読 0件</span>
 
-                <div class="notification-empty">
-                    通知を読み込んでいます...
-                </div>
+    <button type="button"
+            id="headerMarkAllRead"
+            class="notification-header-read-button">
+        すべて既読
+    </button>
 
-            </div>
-
-            <a href="<%= request.getContextPath() %>/notifications.jsp"
-               class="notification-all-link">
-                すべての通知を見る
-            </a>
-
-        </div>
+</div>
 
     </div>
 
@@ -87,7 +77,9 @@
     const list = document.getElementById("notificationList");
     const unreadText = document.getElementById("notificationUnreadText");
     const toast = document.getElementById("notificationToast");
-
+    const headerMarkAllRead =
+        document.getElementById("headerMarkAllRead");
+    
     let knownIds = null;
     let toastTimer = null;
 
@@ -177,7 +169,58 @@
             dot.className = "notification-row-dot";
             row.appendChild(dot);
         }
+        row.dataset.notificationId = item.id;
 
+        row.addEventListener("click", async function(event) {
+
+            event.preventDefault();
+
+            // すでに既読ならそのまま移動
+            if (item.isRead) {
+                window.location.href = row.href;
+                return;
+            }
+
+            const params = new URLSearchParams();
+
+            params.append("action", "update");
+            params.append("notificationId", item.id);
+            params.append("isRead", "true");
+
+            try {
+
+                const response = await fetch(
+                    root.dataset.readEndpoint,
+                    {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type":
+                                "application/x-www-form-urlencoded; charset=UTF-8"
+                        },
+                        body: params.toString()
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("既読処理に失敗しました。");
+                }
+
+                const result = await response.json();
+
+                if (!result.success) {
+                    throw new Error("既読処理に失敗しました。");
+                }
+
+            } catch (error) {
+
+                console.error(error);
+
+            }
+
+            // 通知センターへ移動
+            window.location.href = row.href;
+		});
         return row;
     }
 
@@ -288,6 +331,49 @@
     setInterval(refreshNotifications, 15000);
 
 })();
+headerMarkAllRead.addEventListener("click", async function(event) {
+
+    event.stopPropagation();
+
+    const params = new URLSearchParams();
+
+    params.append("action", "allRead");
+
+    try {
+
+        const response = await fetch(
+            root.dataset.readEndpoint,
+            {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type":
+                        "application/x-www-form-urlencoded; charset=UTF-8"
+                },
+                body: params.toString()
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("一括既読に失敗しました。");
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error("一括既読に失敗しました。");
+        }
+
+        await refreshNotifications();
+
+    } catch (error) {
+
+        console.error(error);
+        alert("通知を既読にできませんでした。");
+
+    }
+
+});
 </script>
 
 <% } %>

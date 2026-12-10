@@ -116,3 +116,101 @@
     color: #888888;
     font-size: 12px;
 }
+
+/* =========================================
+   通知センター：既読・未読操作
+   ========================================= */
+
+.notification-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.notification-page-header p {
+    margin-top: 8px;
+    color: var(--ui-muted);
+    font-size: 13px;
+}
+
+.notification-action-button,
+.notification-toggle-button,
+.notification-header-read-button {
+    padding: 8px 13px;
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.notification-action-button:hover,
+.notification-toggle-button:hover,
+.notification-header-read-button:hover {
+    background: var(--ui-hover);
+}
+
+.notification-action-button:disabled,
+.notification-toggle-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 未読通知 */
+.notification-item.unread {
+    border-left: 5px solid #e53935;
+}
+
+/* 既読通知 */
+.notification-item.read {
+    border-left: 5px solid #999999;
+    opacity: 0.8;
+}
+
+/* 既読・未読状態 */
+.notification-status {
+    margin-top: 8px;
+    color: var(--ui-muted);
+    font-size: 12px;
+}
+
+/* 既読・未読切り替えボタン */
+.notification-toggle-button {
+    flex-shrink: 0;
+    align-self: center;
+}
+
+/* 期限通知 */
+.deadline-item {
+    border-left: 5px solid #e6a23c;
+}
+
+/* 通知がない場合 */
+.notification-empty-page {
+    padding: 35px;
+    text-align: center;
+    color: var(--ui-muted);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: 10px;
+}
+
+/* スマートフォン */
+@media (max-width: 600px) {
+
+    .notification-page-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .notification-item {
+        flex-wrap: wrap;
+    }
+
+    .notification-toggle-button {
+        margin-left: auto;
+    }
+}
