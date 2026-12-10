@@ -306,7 +306,7 @@ if (dueDateSql != null) {
 			</strong> を削除してもよろしいですか？
 		</p>
 
-		<p style="color: #777; margin-top: 8px;">この操作は取り消せません。</p>
+		<p style="color: var(--ui-muted); margin-top: 8px;">この操作は取り消せません。</p>
 
 		<form action="<%=request.getContextPath()%>/task/taskDelete.jsp"
 			method="post" class="delete-form">

@@ -355,7 +355,7 @@
 }
 
 .assigned-icon-button:hover {
-    background: #eeeeee;
+    background: var(--ui-hover);
     color: #3498db;
 }
 
@@ -475,7 +475,7 @@
    ========================================== */
 
 .assigned-delete-warning {
-    color: #777;
+    color: var(--ui-muted);
     margin-top: 8px;
 }
 
@@ -494,20 +494,21 @@
     border: none;
     border-radius: 6px;
 
-    color: #fff;
+    color: var(--ui-text);
     cursor: pointer;
 }
 
 .assigned-task-modal-content .cancel-button {
-    background: #bdc3c7;
+    background: var(--ui-column);
 }
 
 .assigned-task-modal-content .cancel-button:hover {
-    background: #95a5a6;
+    background: var(--ui-hover);
 }
 
 .assigned-task-modal-content .delete-button {
     background: #e74c3c;
+    color: #fff;
 }
 
 .assigned-task-modal-content .delete-button:hover {
@@ -594,7 +595,7 @@
 
 .pti-name {
     font-size: 16px;
-    color: #333;
+    color: var(--ui-text);
 
     font-weight: 500;
 
@@ -645,8 +646,9 @@
     padding: 0 4px;
 }
 
-.task-menu-trigger:hover {
-    color: #333;
+.task-menu-trigger:hover,
+body.dark-theme .task-menu-trigger:hover {
+    color: var(--ui-text);
 }
 
 .task-dropdown-menu {
@@ -685,7 +687,7 @@
     cursor: pointer;
     font-size: 13px;
 
-    border-bottom: 1px solid #f0f2f5;
+    border-bottom: 1px solid var(--ui-border);
 }
 
 .dropdown-edit-item:hover {
@@ -1001,10 +1003,15 @@ body.dark-theme .task-dropdown-menu {
 }
 
 body.dark-theme .assigned-menu-dropdown button,
-body.dark-theme .dropdown-edit-item,
-body.dark-theme .dropdown-delete-item {
+body.dark-theme .dropdown-edit-item {
     background-color: var(--ui-surface);
     color: var(--ui-text);
+}
+
+body.dark-theme .dropdown-delete-item,
+body.dark-theme .assigned-menu-dropdown .assigned-delete-menu-button {
+    background-color: var(--ui-surface);
+    color: #ff7777;
 }
 
 body.dark-theme .assigned-menu-dropdown button:hover,
@@ -1014,10 +1021,15 @@ body.dark-theme .dropdown-delete-item:hover {
 }
 
 body.dark-theme .assigned-task-empty,
-body.dark-theme .assigned-task-error,
 body.dark-theme .personal-task-empty {
     border-color: var(--ui-border);
     color: var(--ui-muted);
+}
+
+body.dark-theme .assigned-task-error {
+    background-color: var(--ui-surface);
+    border-color: #ff7777;
+    color: #ff7777;
 }
 
 body.dark-theme .modal-content,

@@ -123,6 +123,7 @@ String currentFontSize = (String) request.getAttribute("themeFontSize");
 						<li class="settings-item" id="tab-account"><a href="#"
 							class="custom-theme-accent-active" onclick="switchTab('account')">アカウント</a></li>
 						<li class="settings-item" id="tab-organization"><a href="#"
+							class="custom-theme-accent-active"
 							onclick="switchTab('organization')">所属</a></li>
 						<li class="settings-item" id="tab-notifications"><a href="#"
 							class="custom-theme-accent-active"
@@ -191,7 +192,8 @@ String currentFontSize = (String) request.getAttribute("themeFontSize");
 							<h3>アカウントメール</h3>
 							<input type="email" class="setting-input"
 								value="user@example.com" readonly>
-							<p style="font-size: 0.85em; color: #666; margin-top: 5px;">※メールアドレスの変更は管理者にお問い合わせください。</p>
+							<p
+								style="font-size: 0.85em; color: var(--ui-muted); margin-top: 5px;">※メールアドレスの変更は管理者にお問い合わせください。</p>
 						</div>
 
 						<div class="setting-group">
@@ -260,7 +262,7 @@ String currentFontSize = (String) request.getAttribute("themeFontSize");
 									通知許可
 								</label>
 								<hr
-									style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">
+									style="margin: 15px 0; border: 0; border-top: 1px solid var(--ui-border);">
 
 								<div class="checkbox-list">
 									<label class="checkbox-label"><input type="checkbox"

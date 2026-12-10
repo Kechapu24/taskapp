@@ -86,7 +86,7 @@ if (action != null) {
 	}
 	if (!hasTask) {
 		out.print(
-				"<div style='padding: 20px; color: #777; text-align: center; width: 100%;'>タスクはまだ登録されていません。</div>");
+				"<div style='padding: 20px; color: var(--ui-muted); text-align: center; width: 100%;'>タスクはまだ登録されていません。</div>");
 	}
 	rs.close();
 	pstmt.close();
@@ -515,7 +515,7 @@ if ("POST".equalsIgnoreCase(request.getMethod()) && request.getParameter("newPro
 					
 					currentRawProjectId = rawProjectId;
 					document.getElementById("bottomProjectTitle").innerText = projectName + "のタスク";
-					document.getElementById("taskContainer").innerHTML = '<div style="padding: 20px; color: #777; text-align: center; width: 100%;">読み込み中...</div>';
+					document.getElementById("taskContainer").innerHTML = '<div style="padding: 20px; color: var(--ui-muted); text-align: center; width: 100%;">読み込み中...</div>';
 					
 					loadTasksFromDB();
 				}
