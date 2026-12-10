@@ -290,6 +290,10 @@ public class AuthorizationService {
             int viewerUserId,
             int targetUserId,
             int orgId) throws SQLException {
+        // 閲覧対象者が現在も団体に所属していることを先に確認する。
+        // 本人による閲覧であっても、脱退後のアクセスは許可しない。
+        requireOrgMember(conn, targetUserId, orgId);
+
         if (viewerUserId == targetUserId) {
             return;
         }
