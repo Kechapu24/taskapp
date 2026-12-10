@@ -815,7 +815,6 @@ body .user-badge__card-inner {
 
 /* ユーザー表示エリアの境界線 */
 body .user-badge {
-<<<<<<< HEAD
     border-top-color: var(--ui-border);
     border-right: 1px solid var(--ui-border);
 }
@@ -1229,10 +1228,6 @@ body .user-badge {
         right: 12px;
     }
 }
-=======
-	border-top-color: var(--ui-border);
-	border-right: 1px solid var(--ui-border);
-}
 
 /* =========================================
    共通ツールチップ
@@ -1273,4 +1268,3 @@ body.custom-theme .common-tooltip {
 			var(--custom-bg-color) 75%,
 			var(--custom-text-color) 25%);
 }
->>>>>>> branch 'main' of https://github.com/Kechapu24/taskapp.git
