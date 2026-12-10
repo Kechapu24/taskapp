@@ -1,202 +1,203 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+	pageEncoding="UTF-8"%>
 <%@ page import="java.sql.*"%>
 <%@ page import="java.util.*"%>
 
 <%@ include file="common/mode.jsp"%>
 
 <%
-    request.setCharacterEncoding("UTF-8");
-    request.setAttribute("currentPage", "calendar");
-    request.setAttribute("pageTitle", "カレンダー");
+request.setCharacterEncoding("UTF-8");
+request.setAttribute("currentPage", "calendar");
+request.setAttribute("pageTitle", "カレンダー");
 
-    // 個人モード・団体モードで共通の絞り込み条件
-    String scopeCondition;
-    if (personalMode) {
-        scopeCondition = "p.user_id = ? ";
-    } else {
-        scopeCondition = "p.org_id = ? ";
-    }
+// 個人モード・団体モードで共通の絞り込み条件
+String scopeCondition;
+if (personalMode) {
+	scopeCondition = "p.user_id = ? ";
+} else {
+	scopeCondition = "p.org_id = ? ";
+}
 
-    String url = "jdbc:postgresql://172.16.1.119:5432/taskapp";
-    String dbUser = "taskuser";
-    String dbPassword = "taskpass";
+String url = "jdbc:postgresql://172.16.1.119:5432/taskapp";
+String dbUser = "taskuser";
+String dbPassword = "taskpass";
 
-    List<Map<String, String>> projList = new ArrayList<>();
-    List<Map<String, String>> userList = new ArrayList<>();
-    List<Map<String, String>> taskList = new ArrayList<>();
+List<Map<String, String>> projList = new ArrayList<>();
+List<Map<String, String>> userList = new ArrayList<>();
+List<Map<String, String>> taskList = new ArrayList<>();
 
-    Connection conn = null;
-    try {
-        Class.forName("org.postgresql.Driver");
-        conn = DriverManager.getConnection(url, dbUser, dbPassword);
+Connection conn = null;
+try {
+	Class.forName("org.postgresql.Driver");
+	conn = DriverManager.getConnection(url, dbUser, dbPassword);
 
-        // 1. 現在のモードに属するプロジェクトだけ取得
-        String projectSql =
-            "SELECT p.project_id, p.project_name "
-            + "FROM project p "
-            + "WHERE " + scopeCondition
-            + "ORDER BY p.project_id ASC";
+	// 1. 現在のモードに属するプロジェクトだけ取得
+	String projectSql = "SELECT p.project_id, p.project_name " + "FROM project p " + "WHERE " + scopeCondition
+	+ "ORDER BY p.project_id ASC";
 
-        String[] colors = {"#1b6ef3", "#20c997", "#fd7e14", "#6f42c1", "#e83e8c"};
-        int cIdx = 0;
+	String[] colors = {"#1b6ef3", "#20c997", "#fd7e14", "#6f42c1", "#e83e8c"};
+	int cIdx = 0;
 
-        try (PreparedStatement pStmt = conn.prepareStatement(projectSql)) {
-            pStmt.setInt(1, scopeId);
-            try (ResultSet pRs = pStmt.executeQuery()) {
-                while (pRs.next()) {
-                    int id = pRs.getInt("project_id");
-                    String name = pRs.getString("project_name");
-                    if (name == null) name = "プロジェクト " + id;
+	try (PreparedStatement pStmt = conn.prepareStatement(projectSql)) {
+		pStmt.setInt(1, scopeId);
+		try (ResultSet pRs = pStmt.executeQuery()) {
+	while (pRs.next()) {
+		int id = pRs.getInt("project_id");
+		String name = pRs.getString("project_name");
+		if (name == null)
+			name = "プロジェクト " + id;
 
-                    Map<String, String> m = new HashMap<>();
-                    m.put("id", "proj-" + id);
-                    m.put("rawId", String.valueOf(id));
-                    m.put("name", name.replace("\"", "\\\"").replace("'", "\\'"));
-                    m.put("color", colors[cIdx % colors.length]);
-                    projList.add(m);
-                    cIdx++;
-                }
-            }
-        }
+		Map<String, String> m = new HashMap<>();
+		m.put("id", "proj-" + id);
+		m.put("rawId", String.valueOf(id));
+		m.put("name", name.replace("\"", "\\\"").replace("'", "\\'"));
+		m.put("color", colors[cIdx % colors.length]);
+		projList.add(m);
+		cIdx++;
+	}
+		}
+	}
 
-        // 2. 担当者一覧を取得
-        // 個人モードでは本人、団体モードでは選択中の団体メンバー
-        String userSql;
-        if (personalMode) {
-            userSql = "SELECT u.user_id, u.user_name FROM users u WHERE u.user_id = ? ORDER BY u.user_name";
-        } else {
-            userSql = "SELECT u.user_id, u.user_name "
-                + "FROM org_member om "
-                + "JOIN users u ON om.user_id = u.user_id "
-                + "WHERE om.org_id = ? "
-                + "ORDER BY CASE WHEN u.user_id = ? THEN 0 ELSE 1 END, u.user_name";
-        }
+	// 2. 担当者一覧を取得
+	// 個人モードでは本人、団体モードでは選択中の団体メンバー
+	String userSql;
+	if (personalMode) {
+		userSql = "SELECT u.user_id, u.user_name FROM users u WHERE u.user_id = ? ORDER BY u.user_name";
+	} else {
+		userSql = "SELECT u.user_id, u.user_name " + "FROM org_member om " + "JOIN users u ON om.user_id = u.user_id "
+		+ "WHERE om.org_id = ? " + "ORDER BY CASE WHEN u.user_id = ? THEN 0 ELSE 1 END, u.user_name";
+	}
 
-        try (PreparedStatement uStmt = conn.prepareStatement(userSql)) {
-            uStmt.setInt(1, scopeId);
-            // 団体モードではログイン中のユーザーを担当者一覧の先頭にする
-            if (!personalMode) {
-                uStmt.setInt(2, loginUserId);
-            }
-            try (ResultSet uRs = uStmt.executeQuery()) {
-                while (uRs.next()) {
-                    int id = uRs.getInt("user_id");
-                    String name = uRs.getString("user_name");
-                    if (name == null) name = "ユーザー " + id;
+	try (PreparedStatement uStmt = conn.prepareStatement(userSql)) {
+		uStmt.setInt(1, scopeId);
+		// 団体モードではログイン中のユーザーを担当者一覧の先頭にする
+		if (!personalMode) {
+	uStmt.setInt(2, loginUserId);
+		}
+		try (ResultSet uRs = uStmt.executeQuery()) {
+	while (uRs.next()) {
+		int id = uRs.getInt("user_id");
+		String name = uRs.getString("user_name");
+		if (name == null)
+			name = "ユーザー " + id;
 
-                    Map<String, String> m = new HashMap<>();
-                    m.put("id", String.valueOf(id));
-                    m.put("name", name.replace("\"", "\\\"").replace("'", "\\'"));
-                    userList.add(m);
-                }
-            }
-        }
+		Map<String, String> m = new HashMap<>();
+		m.put("id", String.valueOf(id));
+		m.put("name", name.replace("\"", "\\\"").replace("'", "\\'"));
+		userList.add(m);
+	}
+		}
+	}
 
-        // 3. 現在のモードに属するプロジェクトのタスクだけ取得
-        String taskSql =
-            "SELECT t.*, u.user_name AS u_name, ta.user_id AS u_id "
-            + "FROM task t "
-            + "JOIN project p ON t.project_id = p.project_id "
-            + "LEFT JOIN task_assignee ta ON t.task_id = ta.task_id "
-            + "LEFT JOIN users u ON ta.user_id = u.user_id "
-            + "WHERE " + scopeCondition
-            + "ORDER BY t.task_id ASC";
+	// 3. 現在のモードに属するプロジェクトのタスクだけ取得
+	String taskSql = "SELECT t.*, u.user_name AS u_name, ta.user_id AS u_id " + "FROM task t "
+	+ "JOIN project p ON t.project_id = p.project_id " + "LEFT JOIN task_assignee ta ON t.task_id = ta.task_id "
+	+ "LEFT JOIN users u ON ta.user_id = u.user_id " + "WHERE " + scopeCondition + "ORDER BY t.task_id ASC";
 
-        Map<Integer, Map<String, Object>> tMapGroup = new LinkedHashMap<>();
+	Map<Integer, Map<String, Object>> tMapGroup = new LinkedHashMap<>();
 
-        try (PreparedStatement tStmt = conn.prepareStatement(taskSql)) {
-            tStmt.setInt(1, scopeId);
-            try (ResultSet tRs = tStmt.executeQuery()) {
-                while (tRs.next()) {
-                    int tid = tRs.getInt("task_id");
-                    int pid = tRs.getInt("project_id");
-                    String tName = tRs.getString("task_name");
-                    if (tName == null) tName = "タスク " + tid;
+	try (PreparedStatement tStmt = conn.prepareStatement(taskSql)) {
+		tStmt.setInt(1, scopeId);
+		try (ResultSet tRs = tStmt.executeQuery()) {
+	while (tRs.next()) {
+		int tid = tRs.getInt("task_id");
+		int pid = tRs.getInt("project_id");
+		String tName = tRs.getString("task_name");
+		if (tName == null)
+			tName = "タスク " + tid;
 
-                    String status = tRs.getString("status");
-                    String description = tRs.getString("description");
-                    if (description == null) description = "";
+		String status = tRs.getString("status");
+		String description = tRs.getString("description");
+		if (description == null)
+			description = "";
 
-                    String priority = tRs.getString("priority");
-                    if (priority == null || priority.isEmpty()) priority = "中";
+		String priority = tRs.getString("priority");
+		if (priority == null || priority.isEmpty())
+			priority = "中";
 
-                    java.sql.Date sDate = tRs.getDate("start_date");
-                    java.sql.Date dDate = tRs.getDate("due_date");
-                    String uName = tRs.getString("u_name");
-                    int uId = tRs.getInt("u_id");
+		java.sql.Date sDate = tRs.getDate("start_date");
+		java.sql.Date dDate = tRs.getDate("due_date");
+		String uName = tRs.getString("u_name");
+		int uId = tRs.getInt("u_id");
 
-                    if (!tMapGroup.containsKey(tid)) {
-                        Map<String, Object> tm = new HashMap<>();
-                        tm.put("id", tid);
-                        tm.put("rawProjectId", pid);
-                        tm.put("projectId", "proj-" + pid);
-                        tm.put("name", tName.replace("\"", "\\\"").replace("'", "\\'"));
-                        tm.put("description", description.replace("\"", "\\\"").replace("'", "\\'").replace("\r", "").replace("\n", "\\n"));
-                        tm.put("priority", priority);
-                        tm.put("status", status != null ? status : "");
-                        tm.put("startDate", sDate != null ? sDate.toString() : "");
-                        tm.put("dueDate", dDate != null ? dDate.toString() : "");
+		if (!tMapGroup.containsKey(tid)) {
+			Map<String, Object> tm = new HashMap<>();
+			tm.put("id", tid);
+			tm.put("rawProjectId", pid);
+			tm.put("projectId", "proj-" + pid);
+			tm.put("name", tName.replace("\"", "\\\"").replace("'", "\\'"));
+			tm.put("description", description.replace("\"", "\\\"").replace("'", "\\'").replace("\r", "")
+					.replace("\n", "\\n"));
+			tm.put("priority", priority);
+			tm.put("status", status != null ? status : "");
+			tm.put("startDate", sDate != null ? sDate.toString() : "");
+			tm.put("dueDate", dDate != null ? dDate.toString() : "");
 
-                        List<String> assignees = new ArrayList<>();
-                        List<Integer> assigneeIds = new ArrayList<>();
-                        if (uName != null && !uName.isEmpty()) {
-                            assignees.add(uName);
-                            assigneeIds.add(uId);
-                        }
-                        tm.put("assignees", assignees);
-                        tm.put("assigneeIds", assigneeIds);
-                        tMapGroup.put(tid, tm);
-                    } else if (uName != null && !uName.isEmpty()) {
-                        @SuppressWarnings("unchecked")
-                        List<String> assignees = (List<String>) tMapGroup.get(tid).get("assignees");
-                        @SuppressWarnings("unchecked")
-                        List<Integer> assigneeIds = (List<Integer>) tMapGroup.get(tid).get("assigneeIds");
-                        if (!assignees.contains(uName)) {
-                            assignees.add(uName);
-                            assigneeIds.add(uId);
-                        }
-                    }
-                }
-            }
-        }
+			List<String> assignees = new ArrayList<>();
+			List<Integer> assigneeIds = new ArrayList<>();
+			if (uName != null && !uName.isEmpty()) {
+				assignees.add(uName);
+				assigneeIds.add(uId);
+			}
+			tm.put("assignees", assignees);
+			tm.put("assigneeIds", assigneeIds);
+			tMapGroup.put(tid, tm);
+		} else if (uName != null && !uName.isEmpty()) {
+			@SuppressWarnings("unchecked")
+			List<String> assignees = (List<String>) tMapGroup.get(tid).get("assignees");
+			@SuppressWarnings("unchecked")
+			List<Integer> assigneeIds = (List<Integer>) tMapGroup.get(tid).get("assigneeIds");
+			if (!assignees.contains(uName)) {
+				assignees.add(uName);
+				assigneeIds.add(uId);
+			}
+		}
+	}
+		}
+	}
 
-        // 4. JavaScriptで扱いやすい形式に変換
-        for (Map<String, Object> tm : tMapGroup.values()) {
-            @SuppressWarnings("unchecked")
-            List<String> assignees = (List<String>) tm.get("assignees");
-            @SuppressWarnings("unchecked")
-            List<Integer> assigneeIds = (List<Integer>) tm.get("assigneeIds");
+	// 4. JavaScriptで扱いやすい形式に変換
+	for (Map<String, Object> tm : tMapGroup.values()) {
+		@SuppressWarnings("unchecked")
+		List<String> assignees = (List<String>) tm.get("assignees");
+		@SuppressWarnings("unchecked")
+		List<Integer> assigneeIds = (List<Integer>) tm.get("assigneeIds");
 
-            String assigneeStr = assignees.isEmpty() ? "未設定" : String.join(", ", assignees);
+		String assigneeStr = assignees.isEmpty() ? "未設定" : String.join(", ", assignees);
 
-            Map<String, String> fm = new HashMap<>();
-            fm.put("id", String.valueOf(tm.get("id")));
-            fm.put("rawProjectId", String.valueOf(tm.get("rawProjectId")));
-            fm.put("projectId", (String) tm.get("projectId"));
-            fm.put("name", (String) tm.get("name"));
-            fm.put("description", (String) tm.get("description"));
-            fm.put("priority", (String) tm.get("priority"));
-            fm.put("status", (String) tm.get("status"));
-            fm.put("startDate", (String) tm.get("startDate"));
-            fm.put("dueDate", (String) tm.get("dueDate"));
-            fm.put("assignee", assigneeStr.replace("\"", "\\\"").replace("'", "\\'"));
+		Map<String, String> fm = new HashMap<>();
+		fm.put("id", String.valueOf(tm.get("id")));
+		fm.put("rawProjectId", String.valueOf(tm.get("rawProjectId")));
+		fm.put("projectId", (String) tm.get("projectId"));
+		fm.put("name", (String) tm.get("name"));
+		fm.put("description", (String) tm.get("description"));
+		fm.put("priority", (String) tm.get("priority"));
+		fm.put("status", (String) tm.get("status"));
+		fm.put("startDate", (String) tm.get("startDate"));
+		fm.put("dueDate", (String) tm.get("dueDate"));
+		fm.put("assignee", assigneeStr.replace("\"", "\\\"").replace("'", "\\'"));
 
-            StringBuilder idsSb = new StringBuilder();
-            for (int i = 0; i < assigneeIds.size(); i++) {
-                if (i > 0) idsSb.append(",");
-                idsSb.append(assigneeIds.get(i));
-            }
-            fm.put("assigneeIds", idsSb.toString());
-            taskList.add(fm);
-        }
+		StringBuilder idsSb = new StringBuilder();
+		for (int i = 0; i < assigneeIds.size(); i++) {
+	if (i > 0)
+		idsSb.append(",");
+	idsSb.append(assigneeIds.get(i));
+		}
+		fm.put("assigneeIds", idsSb.toString());
+		taskList.add(fm);
+	}
 
-    } catch (Exception e) {
-        e.printStackTrace();
-    } finally {
-        if (conn != null) {
-            try { conn.close(); } catch (SQLException ex) { ex.printStackTrace(); }
-        }
-    }
+} catch (Exception e) {
+	e.printStackTrace();
+} finally {
+	if (conn != null) {
+		try {
+	conn.close();
+		} catch (SQLException ex) {
+	ex.printStackTrace();
+		}
+	}
+}
 %>
 <jsp:include page="common/theme.jsp" />
 <!DOCTYPE html>
@@ -206,362 +207,322 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>カレンダー</title>
 <link rel="stylesheet" href="css/common.css">
-<style>
-    :root {
-        --saturday-bg: #e8f0fe;
-        --sunday-bg: #fce8e8;
-    }
-    .calendar-container { padding: 15px; flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #fff; border-radius: 0px; box-shadow: none; width: 100%; height: 100%; box-sizing: border-box; }
-    .calendar-header { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; flex-shrink: 0; }
-    .btn-create-task { background-color: #1b6ef3; color: #fff; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 0.9rem; transition: background 0.2s; white-space: nowrap; }
-    .btn-create-task:hover { background-color: #1557b0; }
-    .filter-section { display: flex; flex-direction: column; gap: 8px; margin-top: 5px; }
-    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .filter-group-row2 { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .filter-label { font-size: 0.8rem; font-weight: bold; color: #555; min-width: 55px; }
-    .legend-item, .assignee-item { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; padding: 4px 10px; border-radius: 16px; background-color: #fff; border: 1px solid #64748b; cursor: pointer; user-select: none; transition: all 0.2s; color: #333; }
-    .legend-item:hover, .assignee-item:hover { background-color: #f0f4f8; }
-    .legend-item.active, .assignee-item.active { background-color: #e8f0fe; border-color: #1b6ef3; font-weight: bold; color: #1b6ef3; }
-    .legend-item.inactive, .assignee-item.inactive { opacity: 0.4; background-color: #f9f9f9; }
-    .view-switch { display: flex; background: #cbd5e1; border-radius: 6px; padding: 3px; }
-    .view-switch button { border: none; background: transparent; padding: 6px 16px; cursor: pointer; font-weight: bold; color: #555; border-radius: 4px; transition: 0.2s; }
-    .view-switch button:hover { background: #94a3b8; }
-    .view-switch button.active { background: #fff; color: #1b6ef3; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    .date-nav-wrapper { display: flex; align-items: center; gap: 15px; margin-top: 5px; }
-    .date-nav-wrapper button { background: #fff; border: 1px solid #64748b; border-radius: 4px; width: 32px; height: 32px; cursor: pointer; display: flex; justify-content: center; align-items: center; color: #555; transition: 0.2s; }
-    .date-nav-wrapper button:hover { background: #f0f4f8; border-color: #94a3b8; }
-    .month-nav { font-size: 1.2rem; font-weight: bold; min-width: 150px; text-align: center; color: #333; }
-    .view-wrapper { flex: 1; overflow: hidden; display: none; flex-direction: column; background: #fff; border: 1px solid #64748b; border-radius: 4px; }
-    .view-wrapper.active { display: flex; }
-    .status-normal { border-color: #2563eb; background-color: #eff6ff; color: #1e40af; }
-    .status-overdue { border-color: #0f172a; background-color: #f8fafc; color: #0f172a; }
-    .status-completed { border-color: #94a3b8; background-color: #f1f5f9; color: #64748b; opacity: 0.75; }
-    .grid-body-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; position: relative; background: #fff; }
-    .grid-header { display: grid; grid-template-columns: repeat(7, 1fr); background: #f8f9fa; border-bottom: 2px solid #64748b; position: sticky; top: 0; z-index: 20; }
-    .day-name { padding: 10px; text-align: center; font-weight: bold; font-size: 0.9rem; border-right: 1px solid #64748b; color: #333; }
-    .day-name:last-child { border-right: none; }
-    .day-name.saturday { color: #1d4ed8; background-color: #a5c7fe; }
-    .day-name.sunday { color: #b91c1c; background-color: #f8a5a5; }
-    .week-row { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); min-height: 130px; border-bottom: 1px solid #64748b; }
-    .week-row:last-child { border-bottom: none; }
-    .day-cell { border-right: 1px solid #64748b; padding: 6px; box-sizing: border-box; position: relative; }
-    .day-cell:last-child { border-right: none; }
-    .day-cell:nth-child(6) { background-color: var(--saturday-bg); }
-    .day-cell:nth-child(7) { background-color: var(--sunday-bg); }
-    .day-cell.other-month { opacity: 0.45; }
-    .date-number { font-size: 0.85rem; color: #333; display: inline-block; padding: 2px 6px; font-weight: bold; z-index: 2; position: relative; }
-    .date-number.today-mark { background: #1b6ef3; color: #fff; border-radius: 12px; }
-    .task-bar-container { position: absolute; top: 28px; left: 0; right: 0; bottom: 4px; pointer-events: none; z-index: 5; }
-    .task-bar { position: absolute; height: 22px; border: 2px solid; border-radius: 3px; padding: 0 5px; box-sizing: border-box; font-size: 0.75rem; background-color: #fff; display: flex; align-items: center; cursor: pointer; pointer-events: auto; top: calc(var(--slot) * 24px); box-shadow: 0 1px 2px rgba(0,0,0,0.06); transition: box-shadow 0.2s; }
-    .task-bar:hover { box-shadow: 0 2px 6px rgba(0,0,0,0.12); z-index: 20; }
-    .task-header { display: flex; align-items: center; gap: 4px; font-weight: bold; width: 100%; pointer-events: none; }
-    .project-square { font-size: 0.85rem; flex-shrink: 0; line-height: 1; margin-right: 1px; }
-    .task-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; pointer-events: none; color: #333; }
-    .more-badge { position: absolute; height: 22px; padding: 0 8px; box-sizing: border-box; font-size: 0.75rem; font-weight: bold; background-color: #1e293b; color: #ffffff; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; top: calc(var(--slot) * 24px); box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: background 0.2s; z-index: 15; }
-    .more-badge:hover { background-color: #0f172a; }
-    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center; z-index: 9999; }
-    .modal-content { background: #fff; width: 620px; max-width: 92%; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); overflow: hidden; display: flex; flex-direction: column; }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-    .modal-tabs { display: flex; gap: 8px; }
-    .modal-tab-btn { background: transparent; border: none; font-size: 1rem; font-weight: bold; color: #64748b; padding: 6px 16px; cursor: pointer; border-radius: 4px; transition: all 0.2s; }
-    .modal-tab-btn.active { background: #1b6ef3; color: #fff; }
-    .modal-close { background: transparent; border: none; font-size: 1.5rem; cursor: pointer; color: #64748b; line-height: 1; }
-    .modal-close:hover { color: #0f172a; }
-    .modal-body { padding: 24px; font-size: 0.95rem; color: #334155; max-height: 75vh; overflow-y: auto; }
-    .tab-pane { display: none; flex-direction: column; gap: 14px; }
-    .tab-pane.active { display: flex; }
-    .modal-row { display: flex; gap: 12px; line-height: 1.5; }
-    .modal-row strong { min-width: 95px; color: #64748b; text-align: right; flex-shrink: 0; }
-    .modal-row span { word-break: break-all; flex: 1; color: #1e293b; }
-    .form-group { display: flex; flex-direction: column; gap: 6px; }
-    .form-group label { font-weight: bold; color: #334155; font-size: 0.9rem; }
-    .form-control { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; box-sizing: border-box; color: #1e293b; background-color: #fff; }
-    .form-control:focus { outline: none; border-color: #1b6ef3; }
-    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .modal-footer { padding: 16px 24px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; }
-    .btn-save { background: #1b6ef3; color: #fff; border: none; padding: 10px 24px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
-    .btn-save:hover { background: #1557b0; }
-    .week-container { flex: 1; display: flex; flex-direction: column; background: #fff; overflow: hidden; }
-    .week-grid-body { flex: 1; overflow-y: auto; position: relative; min-height: 400px; display: flex; flex-direction: column; background: #fff; }
-    .week-grid-header { display: grid; grid-template-columns: repeat(7, 1fr); background: #f8f9fa; border-bottom: 2px solid #64748b; position: sticky; top: 0; z-index: 20; flex-shrink: 0; }
-    .week-bg-grid-wrapper { position: relative; flex: 1; min-height: 400px; display: flex; flex-direction: column; }
-    .week-bg-grid { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(7, 1fr); pointer-events: none; z-index: 1; }
-    .week-bg-col { border-right: 1px solid #64748b; box-sizing: border-box; }
-    .week-bg-col:last-child { border-right: none; }
-    .week-bg-col:nth-child(6) { background-color: var(--saturday-bg); }
-    .week-bg-col:nth-child(7) { background-color: var(--sunday-bg); }
-    .week-task-container { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 2; pointer-events: none; }
-    .week-task-bar { position: absolute; height: 44px; border: 2px solid; border-radius: 4px; padding: 4px 8px; box-sizing: border-box; font-size: 0.78rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: center; gap: 2px; cursor: pointer; pointer-events: auto; }
-    .week-task-bar:hover { z-index: 10; box-shadow: 0 3px 8px rgba(0,0,0,0.12); }
-    .week-task-title { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; color: #333; }
-    .week-task-info { font-size: 0.7rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333; }
-    .today-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; padding: 20px; overflow-y: auto; height: 100%; align-content: flex-start; background: #fafbfc; }
-    .no-task-msg { padding: 30px; text-align: center; color: #888; font-size: 1.1rem; grid-column: 1 / -1; }
-    .today-card { background: #fff; border: 1px solid #64748b; border-radius: 6px; padding: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border-left-width: 5px; border-left-style: solid; }
-    .today-card .proj-label { font-size: 0.75rem; color: #666; margin-bottom: 6px; display: flex; align-items: center; gap: 4px; font-weight: bold; }
-    .today-card .card-title { font-size: 0.95rem; font-weight: bold; margin: 0 0 8px 0; color: #222; line-height: 1.3; }
-    .today-card .card-meta { font-size: 0.8rem; color: #555; display: flex; flex-direction: column; gap: 4px; }
-</style>
+<link rel="stylesheet" href="css/calendar.css">
 </head>
-<body class="theme-default">
+<body class="${themeValue}-theme font-${themeFontSize}"
+	style="--custom-bg-color: ${themeBgColor};
+             --custom-text-color: ${themeTextColor};">
 
-<div class="app-container">
-    <%@ include file="common/sidebar.jsp" %>
-    <main class="main-content">
-        <%@ include file="common/header.jsp" %>
-        <div class="content-body" style="padding: 0;">
-            <div class="calendar-container">
-                <div class="calendar-header">
-                    <div class="filter-section">
-                        <div class="filter-group-row2" style="margin-bottom: 5px;">
-                            <div class="filter-group" style="flex: 1;">
-                                <span class="filter-label">案件:</span>
-                                <div id="projectLegends" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
-                            </div>
-                            <button type="button" class="btn-create-task" onclick="openCreateModal()">+ 新規タスク作成</button>
-                        </div>
-                        <div class="filter-group-row2">
-                            <div class="filter-group">
-                                <span class="filter-label">担当者:</span>
-                                <div id="assigneeLegends" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
-                            </div>
-                            <div class="view-switch">
-                                <button id="btn-today" type="button" onclick="changeView('today')">今日</button>
-                                <button id="btn-week" type="button" onclick="changeView('week')">週</button>
-                                <button id="btn-month" type="button" class="active" onclick="changeView('month')">月</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="date-nav-wrapper">
-                        <button type="button" onclick="changeDate(-1)">&lt;</button>
-                        <div class="month-nav" id="displayDateText">2026年10月</div>
-                        <button type="button" onclick="changeDate(1)">&gt;</button>
-                    </div>
-                </div>
+	<div class="app-container">
+		<%@ include file="common/sidebar.jsp"%>
+		<main class="main-content">
+			<%@ include file="common/header.jsp"%>
+			<div class="content-body" style="padding: 0;">
+				<div class="calendar-container">
+					<div class="calendar-header">
+						<div class="filter-section">
+							<div class="filter-group-row2" style="margin-bottom: 5px;">
+								<div class="filter-group" style="flex: 1;">
+									<span class="filter-label">案件:</span>
+									<div id="projectLegends"
+										style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+								</div>
+								<button type="button"
+									class="btn-create-task custom-theme-accent"
+									onclick="openCreateModal()">+ 新規タスク作成</button>
+							</div>
+							<div class="filter-group-row2">
+								<div class="filter-group">
+									<span class="filter-label">担当者:</span>
+									<div id="assigneeLegends"
+										style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+								</div>
+								<div class="view-switch">
+									<button id="btn-today" type="button"
+										onclick="changeView('today')">今日</button>
+									<button id="btn-week" type="button"
+										onclick="changeView('week')">週</button>
+									<button id="btn-month" type="button" class="active"
+										onclick="changeView('month')">月</button>
+								</div>
+							</div>
+						</div>
+						<div class="date-nav-wrapper">
+							<button type="button" onclick="changeDate(-1)">&lt;</button>
+							<div class="month-nav" id="displayDateText">2026年10月</div>
+							<button type="button" onclick="changeDate(1)">&gt;</button>
+						</div>
+					</div>
 
-                <div id="view-month" class="view-wrapper active">
-                    <div id="calendarBody" class="grid-body-scroll">
-                        <div class="grid-header">
-                            <div class="day-name">月</div><div class="day-name">火</div><div class="day-name">水</div><div class="day-name">木</div>
-                            <div class="day-name">金</div><div class="day-name saturday">土</div><div class="day-name sunday">日</div>
-                        </div>
-                    </div>
-                </div>
-                <div id="view-week" class="view-wrapper">
-                    <div class="week-container">
-                        <div class="week-grid-body">
-                            <div id="weekHeaderGrid" class="week-grid-header"></div>
-                            <div class="week-bg-grid-wrapper">
-                                <div id="weekBgGrid" class="week-bg-grid">
-                                    <div class="week-bg-col"></div><div class="week-bg-col"></div><div class="week-bg-col"></div>
-                                    <div class="week-bg-col"></div><div class="week-bg-col"></div><div class="week-bg-col"></div><div class="week-bg-col"></div>
-                                </div>
-                                <div id="weekTaskContainer" class="week-task-container"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div id="view-today" class="view-wrapper">
-                    <div id="todayBody" class="today-grid"></div>
-                </div>
-            </div>
-        </div>
-        <%@ include file="common/footer.jsp" %>
-    </main>
-</div>
+					<div id="view-month" class="view-wrapper active">
+						<div id="calendarBody" class="grid-body-scroll">
+							<div class="grid-header">
+								<div class="day-name">月</div>
+								<div class="day-name">火</div>
+								<div class="day-name">水</div>
+								<div class="day-name">木</div>
+								<div class="day-name">金</div>
+								<div class="day-name saturday">土</div>
+								<div class="day-name sunday">日</div>
+							</div>
+						</div>
+					</div>
+					<div id="view-week" class="view-wrapper">
+						<div class="week-container">
+							<div class="week-grid-body">
+								<div id="weekHeaderGrid" class="week-grid-header"></div>
+								<div class="week-bg-grid-wrapper">
+									<div id="weekBgGrid" class="week-bg-grid">
+										<div class="week-bg-col"></div>
+										<div class="week-bg-col"></div>
+										<div class="week-bg-col"></div>
+										<div class="week-bg-col"></div>
+										<div class="week-bg-col"></div>
+										<div class="week-bg-col"></div>
+										<div class="week-bg-col"></div>
+									</div>
+									<div id="weekTaskContainer" class="week-task-container"></div>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div id="view-today" class="view-wrapper">
+						<div id="todayBody" class="today-grid"></div>
+					</div>
+				</div>
+			</div>
+			<%@ include file="common/footer.jsp"%>
+		</main>
+	</div>
 
-<!-- タスク詳細・編集モーダル -->
-<div id="taskModal" class="modal-overlay" style="display: none;" onclick="closeModalOnBackdrop(event)">
-    <div class="modal-content">
-        <div class="modal-header">
-            <div class="modal-tabs">
-                <button type="button" id="tabBtnDetail" class="modal-tab-btn active" onclick="switchModalTab('detail')">詳細</button>
-                <button type="button" id="tabBtnEdit" class="modal-tab-btn" onclick="switchModalTab('edit')">編集</button>
-            </div>
-            <button type="button" class="modal-close" onclick="closeModal()">×</button>
-        </div>
-        <div class="modal-body">
-            <div id="tabPaneDetail" class="tab-pane active">
-                <div class="modal-row"><strong>タスク名：</strong><span id="modalTaskName"></span></div>
-                <div class="modal-row"><strong>プロジェクト：</strong><span id="modalProjName"></span></div>
-                <div class="modal-row"><strong>説明：</strong><span id="modalDesc"></span></div>
-                <div class="modal-row"><strong>担当者：</strong><span id="modalAssignee"></span></div>
-                <div class="modal-row"><strong>状態：</strong><span id="modalStatus"></span></div>
-                <div class="modal-row"><strong>優先度：</strong><span id="modalPriority"></span></div>
-                <div class="modal-row"><strong>開始日：</strong><span id="modalStartDate"></span></div>
-                <div class="modal-row"><strong>期限：</strong><span id="modalDueDate"></span></div>
-            </div>
-            <div id="tabPaneEdit" class="tab-pane">
-                <form id="editTaskForm" action="TaskUpdateServlet" method="post">
-                    <input type="hidden" id="editTaskId" name="taskId">
-                    <div class="form-group">
-                        <label>タスク名</label>
-                        <input type="text" id="editTaskName" name="taskName" class="form-control" required>
-                    </div>
-                    <div class="form-group" style="margin-top: 10px;">
-                        <label>プロジェクト</label>
-                        <select id="editProjectId" name="projectId" class="form-control">
-                            <% for (Map<String, String> p : projList) { %>
-                                <option value="<%= p.get("rawId") %>"><%= p.get("name") %></option>
-                            <% } %>
-                        </select>
-                    </div>
-                    <div class="form-group" style="margin-top: 10px;">
-                        <label>説明</label>
-                        <textarea id="editDescription" name="description" class="form-control" rows="3"></textarea>
-                    </div>
-                    <div class="form-row-2" style="margin-top: 10px;">
-                        <div class="form-group">
-                            <label>状態</label>
-                            <select id="editStatus" name="status" class="form-control">
-                                <option value="未着手">未着手</option>
-                                <option value="進行中">進行中</option>
-                                <option value="完了">完了</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>優先度</label>
-                            <select id="editPriority" name="priority" class="form-control">
-                                <option value="高">高</option>
-                                <option value="中">中</option>
-                                <option value="低">低</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-row-2" style="margin-top: 10px;">
-                        <div class="form-group">
-                            <label>開始日</label>
-                            <input type="date" id="editStartDate" name="startDate" class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label>期限</label>
-                            <input type="date" id="editDueDate" name="dueDate" class="form-control">
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
-        <div id="modalFooter" class="modal-footer" style="display: none;">
-            <button type="button" class="btn-save" onclick="saveTask()">保存する</button>
-        </div>
-    </div>
-</div>
+	<!-- タスク詳細・編集モーダル -->
+	<div id="taskModal" class="modal-overlay" style="display: none;"
+		onclick="closeModalOnBackdrop(event)">
+		<div class="modal-content">
+			<div class="modal-header">
+				<div class="modal-tabs">
+					<button type="button" id="tabBtnDetail"
+						class="modal-tab-btn active" onclick="switchModalTab('detail')">詳細</button>
+					<button type="button" id="tabBtnEdit" class="modal-tab-btn"
+						onclick="switchModalTab('edit')">編集</button>
+				</div>
+				<button type="button" class="modal-close" onclick="closeModal()">×</button>
+			</div>
+			<div class="modal-body">
+				<div id="tabPaneDetail" class="tab-pane active">
+					<div class="modal-row">
+						<strong>タスク名：</strong><span id="modalTaskName"></span>
+					</div>
+					<div class="modal-row">
+						<strong>プロジェクト：</strong><span id="modalProjName"></span>
+					</div>
+					<div class="modal-row">
+						<strong>説明：</strong><span id="modalDesc"></span>
+					</div>
+					<div class="modal-row">
+						<strong>担当者：</strong><span id="modalAssignee"></span>
+					</div>
+					<div class="modal-row">
+						<strong>状態：</strong><span id="modalStatus"></span>
+					</div>
+					<div class="modal-row">
+						<strong>優先度：</strong><span id="modalPriority"></span>
+					</div>
+					<div class="modal-row">
+						<strong>開始日：</strong><span id="modalStartDate"></span>
+					</div>
+					<div class="modal-row">
+						<strong>期限：</strong><span id="modalDueDate"></span>
+					</div>
+				</div>
+				<div id="tabPaneEdit" class="tab-pane">
+					<form id="editTaskForm" action="TaskUpdateServlet" method="post">
+						<input type="hidden" id="editTaskId" name="taskId">
+						<div class="form-group">
+							<label>タスク名</label> <input type="text" id="editTaskName"
+								name="taskName" class="form-control" required>
+						</div>
+						<div class="form-group" style="margin-top: 10px;">
+							<label>プロジェクト</label> <select id="editProjectId" name="projectId"
+								class="form-control">
+								<%
+								for (Map<String, String> p : projList) {
+								%>
+								<option value="<%=p.get("rawId")%>"><%=p.get("name")%></option>
+								<%
+								}
+								%>
+							</select>
+						</div>
+						<div class="form-group" style="margin-top: 10px;">
+							<label>説明</label>
+							<textarea id="editDescription" name="description"
+								class="form-control" rows="3"></textarea>
+						</div>
+						<div class="form-row-2" style="margin-top: 10px;">
+							<div class="form-group">
+								<label>状態</label> <select id="editStatus" name="status"
+									class="form-control">
+									<option value="未着手">未着手</option>
+									<option value="進行中">進行中</option>
+									<option value="完了">完了</option>
+								</select>
+							</div>
+							<div class="form-group">
+								<label>優先度</label> <select id="editPriority" name="priority"
+									class="form-control">
+									<option value="高">高</option>
+									<option value="中">中</option>
+									<option value="低">低</option>
+								</select>
+							</div>
+						</div>
+						<div class="form-row-2" style="margin-top: 10px;">
+							<div class="form-group">
+								<label>開始日</label> <input type="date" id="editStartDate"
+									name="startDate" class="form-control">
+							</div>
+							<div class="form-group">
+								<label>期限</label> <input type="date" id="editDueDate"
+									name="dueDate" class="form-control">
+							</div>
+						</div>
+					</form>
+				</div>
+			</div>
+			<div id="modalFooter" class="modal-footer" style="display: none;">
+				<button type="button" class="btn-save" onclick="saveTask()">保存する</button>
+			</div>
+		</div>
+	</div>
 
-<!-- 新規タスク作成モーダル -->
-<div id="createTaskModal" class="modal-overlay" style="display: none;" onclick="closeCreateModalOnBackdrop(event)">
-    <div class="modal-content">
-        <div class="modal-header">
-            <h3 style="margin:0; font-size:1.2rem; font-weight:bold; color:#1e293b;">タスクの追加</h3>
-            <button type="button" class="modal-close" onclick="closeCreateModal()">×</button>
-        </div>
-        <div class="modal-body">
-            <form id="createTaskForm" action="TaskCreateServlet" method="post">
-                <div class="form-group">
-                    <label>タスク名 <span style="color: #ef4444;">*</span></label>
-                    <input type="text" name="taskName" class="form-control" placeholder="例：要件定義書の作成" required>
-                </div>
-                <div class="form-row-2" style="margin-top: 14px;">
-                    <div class="form-group">
-                        <label>状態</label>
-                        <select name="status" class="form-control">
-                            <option value="未着手" selected>未着手</option>
-                            <option value="進行中">進行中</option>
-                            <option value="完了">完了</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>優先度</label>
-                        <select name="priority" class="form-control">
-                            <option value="高">高</option>
-                            <option value="中" selected>中</option>
-                            <option value="低">低</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-row-2" style="margin-top: 14px;">
-                    <div class="form-group">
-                        <label>開始日</label>
-                        <input type="date" name="startDate" class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label>期限</label>
-                        <input type="date" name="dueDate" class="form-control">
-                    </div>
-                </div>
-                <div class="form-group" style="margin-top: 14px;">
-                    <label>担当者</label>
-                    <select name="userId" class="form-control">
-                        <option value="">未設定</option>
-                        <% for (Map<String, String> u : userList) { %>
-                            <option value="<%= u.get("id") %>"><%= u.get("name") %></option>
-                        <% } %>
-                    </select>
-                </div>
-                <div class="form-group" style="margin-top: 14px;">
-                    <label>プロジェクト</label>
-                    <select name="projectId" class="form-control" required>
-                        <% for (Map<String, String> p : projList) { %>
-                            <option value="<%= p.get("rawId") %>"><%= p.get("name") %></option>
-                        <% } %>
-                    </select>
-                </div>
-                <div class="form-group" style="margin-top: 14px;">
-                    <label>説明</label>
-                    <textarea name="description" class="form-control" rows="3" placeholder="タスクの詳細や備考を入力..."></textarea>
-                </div>
-            </form>
-        </div>
-        <div class="modal-footer">
-            <button type="button" class="btn-save" onclick="saveNewTask()">作成する</button>
-        </div>
-    </div>
-</div>
+	<!-- 新規タスク作成モーダル -->
+	<div id="createTaskModal" class="modal-overlay" style="display: none;"
+		onclick="closeCreateModalOnBackdrop(event)">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h3
+					style="margin: 0; font-size: 1.2rem; font-weight: bold; color: var(--ui-text);">タスクの追加</h3>
+				<button type="button" class="modal-close"
+					onclick="closeCreateModal()">×</button>
+			</div>
+			<div class="modal-body">
+				<form id="createTaskForm" action="TaskCreateServlet" method="post">
+					<div class="form-group">
+						<label>タスク名 <span style="color: #ef4444;">*</span></label> <input
+							type="text" name="taskName" class="form-control"
+							placeholder="例：要件定義書の作成" required>
+					</div>
+					<div class="form-row-2" style="margin-top: 14px;">
+						<div class="form-group">
+							<label>状態</label> <select name="status" class="form-control">
+								<option value="未着手" selected>未着手</option>
+								<option value="進行中">進行中</option>
+								<option value="完了">完了</option>
+							</select>
+						</div>
+						<div class="form-group">
+							<label>優先度</label> <select name="priority" class="form-control">
+								<option value="高">高</option>
+								<option value="中" selected>中</option>
+								<option value="低">低</option>
+							</select>
+						</div>
+					</div>
+					<div class="form-row-2" style="margin-top: 14px;">
+						<div class="form-group">
+							<label>開始日</label> <input type="date" name="startDate"
+								class="form-control">
+						</div>
+						<div class="form-group">
+							<label>期限</label> <input type="date" name="dueDate"
+								class="form-control">
+						</div>
+					</div>
+					<div class="form-group" style="margin-top: 14px;">
+						<label>担当者</label> <select name="userId" class="form-control">
+							<option value="">未設定</option>
+							<%
+							for (Map<String, String> u : userList) {
+							%>
+							<option value="<%=u.get("id")%>"><%=u.get("name")%></option>
+							<%
+							}
+							%>
+						</select>
+					</div>
+					<div class="form-group" style="margin-top: 14px;">
+						<label>プロジェクト</label> <select name="projectId"
+							class="form-control" required>
+							<%
+							for (Map<String, String> p : projList) {
+							%>
+							<option value="<%=p.get("rawId")%>"><%=p.get("name")%></option>
+							<%
+							}
+							%>
+						</select>
+					</div>
+					<div class="form-group" style="margin-top: 14px;">
+						<label>説明</label>
+						<textarea name="description" class="form-control" rows="3"
+							placeholder="タスクの詳細や備考を入力..."></textarea>
+					</div>
+				</form>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn-save" onclick="saveNewTask()">作成する</button>
+			</div>
+		</div>
+	</div>
 
-<!-- 週ごとの隠れタスク一覧ポップアップモーダル -->
-<div id="moreTasksModal" class="modal-overlay" style="display: none;" onclick="closeMoreModalOnBackdrop(event)">
-    <div class="modal-content" style="width: 420px;">
-        <div class="modal-header">
-            <h3 style="margin:0; font-size:1.05rem; color:#1e293b;">該当週のタスク一覧</h3>
-            <button type="button" class="modal-close" onclick="closeMoreModal()">×</button>
-        </div>
-        <div class="modal-body" id="moreTasksBody" style="display: flex; flex-direction: column; gap: 8px;">
-            <!-- JSで動的生成 -->
-        </div>
-    </div>
-</div>
+	<!-- 週ごとの隠れタスク一覧ポップアップモーダル -->
+	<div id="moreTasksModal" class="modal-overlay" style="display: none;"
+		onclick="closeMoreModalOnBackdrop(event)">
+		<div class="modal-content" style="width: 420px;">
+			<div class="modal-header">
+				<h3 style="margin: 0; font-size: 1.05rem; color: #1e293b;">該当週のタスク一覧</h3>
+				<button type="button" class="modal-close" onclick="closeMoreModal()">×</button>
+			</div>
+			<div class="modal-body" id="moreTasksBody"
+				style="display: flex; flex-direction: column; gap: 8px;">
+				<!-- JSで動的生成 -->
+			</div>
+		</div>
+	</div>
 
-<script>
+	<script>
     const projects = [
-        <% for (int i = 0; i < projList.size(); i++) {
-            Map<String, String> p = projList.get(i); %>
-            { id: "<%= p.get("id") %>", rawId: "<%= p.get("rawId") %>", name: "<%= p.get("name") %>", color: "<%= p.get("color") %>" }<%= (i < projList.size() - 1) ? "," : "" %>
-        <% } %>
+        <%for (int i = 0; i < projList.size(); i++) {
+	Map<String, String> p = projList.get(i);%>
+            { id: "<%=p.get("id")%>", rawId: "<%=p.get("rawId")%>", name: "<%=p.get("name")%>", color: "<%=p.get("color")%>" }<%=(i < projList.size() - 1) ? "," : ""%>
+        <%}%>
     ];
 
     const users = [
-        <% for (int i = 0; i < userList.size(); i++) {
-            Map<String, String> u = userList.get(i); %>
-            { id: "<%= u.get("id") %>", name: "<%= u.get("name") %>" }<%= (i < userList.size() - 1) ? "," : "" %>
-        <% } %>
+        <%for (int i = 0; i < userList.size(); i++) {
+		Map<String, String> u = userList.get(i);%>
+            { id: "<%=u.get("id")%>", name: "<%=u.get("name")%>" }<%=(i < userList.size() - 1) ? "," : ""%>
+        <%}%>
     ];
 
     const tasks = [
-        <% for (int i = 0; i < taskList.size(); i++) {
-            Map<String, String> t = taskList.get(i); %>
+        <%for (int i = 0; i < taskList.size(); i++) {
+		Map<String, String> t = taskList.get(i);%>
             {
-                id: "<%= t.get("id") %>",
-                rawProjectId: "<%= t.get("rawProjectId") %>",
-                projectId: "<%= t.get("projectId") %>",
-                name: "<%= t.get("name") %>",
-                description: "<%= t.get("description") %>",
-                priority: "<%= t.get("priority") %>",
-                status: "<%= t.get("status") %>",
-                assignee: "<%= t.get("assignee") %>",
-                startDate: "<%= t.get("startDate") %>",
-                dueDate: "<%= t.get("dueDate") %>",
-                isCompleted: <%= "完了".equals(t.get("status")) %>
-            }<%= (i < taskList.size() - 1) ? "," : "" %>
-        <% } %>
+                id: "<%=t.get("id")%>",
+                rawProjectId: "<%=t.get("rawProjectId")%>",
+                projectId: "<%=t.get("projectId")%>",
+                name: "<%=t.get("name")%>",
+                description: "<%=t.get("description")%>",
+                priority: "<%=t.get("priority")%>",
+                status: "<%=t.get("status")%>",
+                assignee: "<%=t.get("assignee")%>",
+                startDate: "<%=t.get("startDate")%>",
+                dueDate: "<%=t.get("dueDate")%>",
+                isCompleted: <%="完了".equals(t.get("status"))%>
+            }<%=(i < taskList.size() - 1) ? "," : ""%>
+        <%}%>
     ];
 
     const actualToday = new Date();
@@ -769,10 +730,10 @@
         bodyEl.innerHTML = list.map(t => {
             const project = projects.find(p => p.id === t.projectId);
             const projColor = project ? project.color : '#ccc';
-            return '<div style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 4px; background: #f8fafc; cursor: pointer; display: flex; flex-direction: column; gap: 4px;" onclick="closeMoreModal(); openTaskModal(\'' + t.id + '\', event)">'
-                + '<div style="font-size:0.75rem; font-weight:bold; color:#555;"><span style="color:' + projColor + ';">■</span> ' + (project ? project.name : 'その他') + '</div>'
+            return '<div style="padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 4px; background: var(--ui-column); cursor: pointer; display: flex; flex-direction: column; gap: 4px;" onclick="closeMoreModal(); openTaskModal(\'' + t.id + '\', event)">'
+                + '<div style="font-size:0.75rem; font-weight:bold; color:var(--ui-muted);"><span style="color:' + projColor + ';">■</span> ' + (project ? project.name : 'その他') + '</div>'
                 + '<div style="font-size:0.9rem; font-weight:bold; color:#1e293b;">' + t.name + '</div>'
-                + '<div style="font-size:0.75rem; color:#64748b;">[期間] ' + t.startDate + ' 〜 ' + t.dueDate + '</div></div>';
+                + '<div style="font-size:0.75rem; color:var(--ui-muted);">[期間] ' + t.startDate + ' 〜 ' + t.dueDate + '</div></div>';
         }).join('');
         document.getElementById('moreTasksModal').style.display = 'flex';
     }
@@ -883,9 +844,9 @@
             const isToday = currentDay.toDateString() === actualToday.toDateString();
             const isSat = i === 5;
             const isSun = i === 6;
-            let colorStyle = isToday ? 'color:var(--theme-color); font-weight:bold;' : '';
-            if (isSat) colorStyle = 'color: #1d4ed8;';
-            if (isSun) colorStyle = 'color: #b91c1c;';
+            let colorStyle = isToday ? 'color:var(--calendar-selected-text); font-weight:bold;' : '';
+            if (isSat) colorStyle = 'color: var(--saturday-text);';
+            if (isSun) colorStyle = 'color: var(--sunday-text);';
             weekHeaderGrid.innerHTML += '<div class="day-name ' + (isSat ? 'saturday' : '') + ' ' + (isSun ? 'sunday' : '') + '" style="' + colorStyle + '">'
                 + (currentDay.getMonth() + 1) + '/' + currentDay.getDate() + ' (' + daysStr[i] + ')</div>';
         }
