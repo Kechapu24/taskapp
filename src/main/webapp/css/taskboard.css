@@ -169,7 +169,7 @@
 .task-card-actions {
 	display: flex;
 	flex-shrink: 0;
-	gap: 8px;
+	gap: 4px;
 	margin-top: 0;
 }
 

@@ -16,6 +16,10 @@ Map<String, Object> task = (Map<String, Object>) request.getAttribute("taskData"
 
 int taskId = (Integer) task.get("taskId");
 
+long commentCount = ((Number) task.getOrDefault("commentCount", 0)).longValue();
+
+long attachmentCount = ((Number) task.getOrDefault("attachmentCount", 0)).longValue();
+
 @SuppressWarnings("unchecked")
 List<Map<String, Object>> currentAssignees = (List<Map<String, Object>>) task.get("assigneeList");
 
@@ -220,25 +224,47 @@ if (dueDateSql != null) {
 
 		<div class="task-card-actions">
 
-			<button class="icon-button"
+			<button type="button" class="task-activity-button" title="コメント"
+				aria-label="コメント <%=commentCount%>件"
 				onclick="
-                event.stopPropagation();
-                openModalFromElement(
-                    'コメント',
-                    'comment-<%=taskId%>'
-                )
-            ">
-				💬</button>
+    event.stopPropagation();
+    TaskModal.open({
+        mode: 'activity',
+        taskId: <%=taskId%>,
+        initialTab: 'comment',
+        returnTo: 'taskboard'
+    });
+">
 
-			<button class="icon-button"
+				<svg class="task-action-icon" aria-hidden="true">
+            <use
+						href="${pageContext.request.contextPath}/icons/task.svg#comment" />
+        </svg>
+
+				<span><%=commentCount%></span>
+
+			</button>
+
+			<button type="button" class="task-activity-button" title="添付ファイル"
+				aria-label="添付ファイル <%=attachmentCount%>件"
 				onclick="
-                event.stopPropagation();
-                openModalFromElement(
-                    '添付ファイル',
-                    'file-<%=taskId%>'
-                )
-            ">
-				📎</button>
+    event.stopPropagation();
+    TaskModal.open({
+        mode: 'activity',
+        taskId: <%=taskId%>,
+        initialTab: 'attachment',
+        returnTo: 'taskboard'
+    });
+">
+
+				<svg class="task-action-icon" aria-hidden="true">
+            <use
+						href="${pageContext.request.contextPath}/icons/task.svg#attachment" />
+        </svg>
+
+				<span><%=attachmentCount%></span>
+
+			</button>
 
 		</div>
 
@@ -323,26 +349,6 @@ if (dueDateSql != null) {
 			</div>
 
 		</form>
-
-	</div>
-
-
-	<!-- コメント -->
-	<div id="comment-<%=taskId%>" style="display: none;">
-
-		<p>
-			<%=task.get("comments")%>
-		</p>
-
-	</div>
-
-
-	<!-- 添付 -->
-	<div id="file-<%=taskId%>" style="display: none;">
-
-		<p>
-			<%=task.get("files")%>
-		</p>
 
 	</div>
 

@@ -130,35 +130,9 @@ if (rawTagIds != null && !rawTagIds.isEmpty()) {
 
 	String descriptionText = (String) task.get("description");
 
-	String commentsText = (String) task.get("comments");
+	long detailCommentCount = ((Number) task.getOrDefault("commentCount", 0)).longValue();
 
-	String[] commentList;
-
-	if (commentsText == null
-			|| commentsText.trim().isEmpty()
-			|| "コメントなし".equals(commentsText)) {
-
-		commentList = new String[0];
-
-	} else {
-
-		commentList = commentsText.split("<br>");
-	}
-
-	String filesText = (String) task.get("files");
-
-	String[] fileList;
-
-	if (filesText == null
-			|| filesText.trim().isEmpty()
-			|| "添付なし".equals(filesText)) {
-
-		fileList = new String[0];
-
-	} else {
-
-		fileList = filesText.split("<br>");
-	}
+	long detailAttachmentCount = ((Number) task.getOrDefault("attachmentCount", 0)).longValue();
 	%>
 
 
@@ -364,47 +338,48 @@ if (rawTagIds != null && !rawTagIds.isEmpty()) {
 
 			<div class="detail-section-title">コメント</div>
 
-			<%
-			if (commentList.length > 0) {
-			%>
-
-			<span class="detail-count"> <%=commentList.length%>件
+			<span class="detail-count"> <%=detailCommentCount%>件
 			</span>
 
-			<%
-			}
-			%>
+		</div>
+
+		<button type="button" class="task-activity-button"
+			data-open-task-activity="comment" data-task-id="<%=taskId%>">
+
+			<svg class="task-action-icon" aria-hidden="true">
+            <use
+					href="${pageContext.request.contextPath}/icons/task.svg#comment" />
+        </svg>
+
+			コメントを表示
+
+		</button>
+
+	</div>
+
+	<!-- 添付ファイル -->
+	<div class="detail-section">
+
+		<div class="detail-section-heading">
+
+			<div class="detail-section-title">添付ファイル</div>
+
+			<span class="detail-count"> <%=detailAttachmentCount%>件
+			</span>
 
 		</div>
 
+		<button type="button" class="task-activity-button"
+			data-open-task-activity="attachment" data-task-id="<%=taskId%>">
 
-		<div class="detail-comment-list">
+			<svg class="task-action-icon" aria-hidden="true">
+            <use
+					href="${pageContext.request.contextPath}/icons/task.svg#attachment" />
+        </svg>
 
-			<%
-			if (commentList.length == 0) {
-			%>
+			添付ファイルを表示
 
-			<span class="detail-empty"> コメントはありません </span>
-
-			<%
-			} else {
-
-			for (String comment : commentList) {
-			%>
-
-			<div class="detail-comment-item">
-
-				<span class="detail-comment-dot"> ・ </span> <span> <%=comment%>
-				</span>
-
-			</div>
-
-			<%
-			}
-			}
-			%>
-
-		</div>
+		</button>
 
 	</div>
 

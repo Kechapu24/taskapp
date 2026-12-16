@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+
+    <!-- コメント -->
+    <symbol id="comment" viewBox="0 0 24 24">
+        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4.1A8.5 8.5 0 1 1 21 11.5Z"/>
+        <path d="M8 10h8M8 14h5"/>
+    </symbol>
+
+    <!-- 添付ファイル -->
+    <symbol id="attachment" viewBox="0 0 24 24">
+        <path d="m20 11-8.8 8.8a5 5 0 0 1-7.1-7.1l9.2-9.2a3.5 3.5 0 0 1 5 5l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.3-8.3"/>
+    </symbol>
+
+    <!-- コメント投稿 -->
+    <symbol id="send" viewBox="0 0 24 24">
+        <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/>
+    </symbol>
+
+    <!-- 編集 -->
+    <symbol id="edit" viewBox="0 0 24 24">
+        <path d="m14 5 5 5M4 20l1-6L17 2l5 5L10 19l-6 1Z"/>
+    </symbol>
+
+    <!-- 削除 -->
+    <symbol id="delete" viewBox="0 0 24 24">
+        <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>
+    </symbol>
+
+    <!-- アップロード -->
+    <symbol id="upload" viewBox="0 0 24 24">
+        <path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/>
+    </symbol>
+
+    <!-- ダウンロード -->
+    <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/>
+    </symbol>
+
+    <!-- ファイル -->
+    <symbol id="file" viewBox="0 0 24 24">
+        <path d="M5 3h9l5 5v13H5V3ZM14 3v6h5M8 13h8M8 17h6"/>
+    </symbol>
+
+</svg>

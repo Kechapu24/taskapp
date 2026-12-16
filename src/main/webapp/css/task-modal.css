@@ -800,6 +800,265 @@ body.custom-theme .new-tag-row button:hover {
 	color: #fff;
 }
 
+/* ===== タスク共通操作アイコン ===== */
+
+.task-action-icon {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+/* コメント・添付ファイルボタン */
+
+.task-activity-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 2px 3px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ui-muted);
+    cursor: pointer;
+    font: inherit;
+}
+
+.task-activity-button:hover,
+.task-activity-button:focus-visible {
+    background: var(--ui-hover);
+    color: var(--ui-text);
+}
+
+/* ========================================
+   コメント・添付ファイル共通モーダル
+   ======================================== */
+
+/* ヘッダー */
+
+.task-shared-modal__heading {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.task-shared-modal__project {
+    margin: 0 0 5px;
+    color: var(--ui-muted);
+    font-size: 13px;
+}
+
+.task-shared-modal__project[hidden] {
+    display: none;
+}
+
+/* タブ切り替え */
+
+.task-activity-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--ui-border);
+    margin-bottom: 12px;
+}
+
+.task-activity-tabs button {
+    flex: 1;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+
+    padding: 8px 6px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 5px 5px 0 0;
+
+    background: transparent;
+    color: var(--ui-muted);
+
+    cursor: pointer;
+    font: inherit;
+}
+
+.task-activity-tabs button:hover {
+    background: var(--ui-hover);
+}
+
+.task-activity-tabs button[aria-selected="true"] {
+    background: var(--ui-selected);
+    color: var(--ui-text);
+    border-bottom-color: currentColor;
+}
+
+/* タブ内の表示・非表示 */
+
+.task-activity [data-activity-panel][hidden] {
+    display: none !important;
+}
+
+/* コメント・添付ファイル一覧 */
+
+.task-activity-list {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.task-activity-item {
+    display: flex;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.task-activity-main {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.task-activity-meta {
+    color: var(--ui-muted);
+    font-size: 12px;
+}
+
+.task-activity-empty {
+    color: var(--ui-muted);
+    padding: 12px 0;
+}
+
+/* コメント入力欄 */
+
+.task-comment-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.task-activity textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 72px;
+    resize: vertical;
+
+    background: var(--ui-input);
+    color: var(--ui-text);
+
+    border: 1px solid var(--ui-border);
+    border-radius: 4px;
+    padding: 8px;
+}
+
+.task-activity form {
+    margin-top: 10px;
+}
+
+/* ========================================
+   コメント機能
+   ======================================== */
+
+/* 投稿者アイコン */
+
+.task-comment-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+    border-width: 1px;
+}
+
+/* 投稿者名・日時・操作ボタン */
+
+.task-comment-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.task-comment-header strong {
+    font-size: 14px;
+}
+
+.task-comment-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.task-comment-actions form {
+    margin: 0;
+}
+
+/* コメント本文 */
+
+.task-comment-text {
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* 編集フォーム */
+
+.task-comment-edit-form[hidden] {
+    display: none !important;
+}
+
+/* 投稿・保存ボタンの配置 */
+
+.task-activity-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+/* 投稿・保存ボタン */
+
+.task-activity-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    padding: 6px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 5px;
+
+    background: var(--ui-selected);
+    color: var(--ui-text);
+
+    font: inherit;
+    cursor: pointer;
+}
+
+.task-activity-submit:hover {
+    background: var(--ui-hover);
+}
+
+/* キャンセルボタン */
+
+.task-activity-cancel {
+    padding: 6px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 5px;
+
+    background: var(--ui-surface);
+    color: var(--ui-text);
+
+    font: inherit;
+    cursor: pointer;
+}
+
+.task-activity-cancel:hover {
+    background: var(--ui-hover);
+}
+
 /* 未設定・データなし */
 
 .detail-empty {

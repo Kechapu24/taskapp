@@ -91,13 +91,63 @@
 		}
 	}
 
+	function initTaskActivity(body, initialTab) {
+
+		const activity = body.querySelector(".task-activity");
+
+		if (!activity) return;
+
+		const tabs =
+			activity.querySelectorAll("[data-activity-tab]");
+
+		const panels =
+			activity.querySelectorAll("[data-activity-panel]");
+
+		function selectTab(name) {
+
+			tabs.forEach(tab => {
+
+				tab.setAttribute(
+					"aria-selected",
+					String(tab.dataset.activityTab === name)
+				);
+
+			});
+
+			panels.forEach(panel => {
+
+				panel.hidden =
+					panel.dataset.activityPanel !== name;
+
+			});
+
+		}
+
+		tabs.forEach(tab => {
+
+			tab.addEventListener("click", () => {
+
+				selectTab(tab.dataset.activityTab);
+
+			});
+
+		});
+
+		selectTab(
+			initialTab === "attachment"
+				? "attachment"
+				: "comment"
+		);
+
+	}
+
 	function open(options) {
 
 		if (!options) return false;
 
 		const mode = options.mode;
 
-		if (!["add", "edit", "detail"].includes(mode)) {
+		if (!["add", "edit", "detail", "activity"].includes(mode)) {
 			return false;
 		}
 
@@ -134,10 +184,42 @@
 
 		previousFocus = document.activeElement;
 
-		title.textContent = titles[mode];
-
 		// 既存の共通JSPから生成済みの内容をコピー
 		body.innerHTML = source.innerHTML;
+
+		const projectTitle =
+			document.getElementById("sharedTaskModalProject");
+
+		// モーダルを開くたびに初期化
+		projectTitle.hidden = true;
+		projectTitle.textContent = "";
+
+		if (mode === "activity") {
+
+			const activity =
+				body.querySelector(".task-activity");
+
+			if (!activity) return false;
+
+			// タスク名をモーダルのタイトルにする
+			title.textContent =
+				activity.dataset.taskName;
+
+			// プロジェクト名を表示
+			projectTitle.textContent =
+				activity.dataset.projectName;
+
+			projectTitle.hidden =
+				!activity.dataset.projectName;
+
+			// タブ切り替えの初期化
+			initTaskActivity(body, options.initialTab);
+
+		} else {
+
+			title.textContent = titles[mode];
+
+		}
 
 		const form = body.querySelector(
 			"form.task-shared-form"
@@ -369,6 +451,39 @@
 			return false;
 		}
 	}
+
+	// 詳細画面からコメント・添付ファイルを開く
+	document.addEventListener("click", function(event) {
+
+		const button =
+			event.target.closest("[data-open-task-activity]");
+
+		if (!button) return;
+
+		event.stopPropagation();
+
+		const pathname = window.location.pathname;
+
+		const returnTo =
+			pathname.endsWith("/mytasks.jsp") ? "mytasks"
+				: pathname.endsWith("/projects.jsp") ? "projects"
+					: "taskboard";
+
+		const modal =
+			document.getElementById("sharedTaskModal");
+
+		if (modal && !modal.hidden) {
+			TaskModal.close();
+		}
+
+		TaskModal.open({
+			mode: "activity",
+			taskId: Number(button.dataset.taskId),
+			initialTab: button.dataset.openTaskActivity,
+			returnTo: returnTo
+		});
+
+	});
 
 	// 他のページからも利用する共通API
 	window.TaskModal = {

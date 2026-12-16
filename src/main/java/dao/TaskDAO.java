@@ -51,6 +51,8 @@ public class TaskDAO {
 						+ "COALESCE(string_agg(DISTINCT u.user_name, ', '), '未設定') AS assignees, "
 						+ "COALESCE(string_agg(DISTINCT c.comment_text, '<br>'), 'コメントなし') AS comments, "
 						+ "COALESCE(string_agg(DISTINCT a.file_name, '<br>'), '添付なし') AS files, "
+						+ "COUNT(DISTINCT c.comment_id) AS comment_count, "
+						+ "COUNT(DISTINCT a.attachment_id) AS attachment_count, "
 						+ "COALESCE(string_agg(DISTINCT tg.tag_name, ', '), 'タグなし') AS tags, "
 						+ "COALESCE(string_agg(DISTINCT tg.tag_id::text, ',' ORDER BY tg.tag_id::text), '') AS tag_ids "
 						+ "FROM task t "
@@ -246,12 +248,20 @@ public class TaskDAO {
 							rs.getString("comments"));
 
 					task.put(
-							"files",
-							rs.getString("files"));
+					        "files",
+					        rs.getString("files"));
 
 					task.put(
-							"tags",
-							rs.getString("tags"));
+					        "commentCount",
+					        rs.getLong("comment_count"));
+
+					task.put(
+					        "attachmentCount",
+					        rs.getLong("attachment_count"));
+
+					task.put(
+					        "tags",
+					        rs.getString("tags"));
 
 					task.put(
 							"tagIds",
