@@ -404,11 +404,9 @@ LocalDate todayForDeadline = LocalDate.now(ZoneId.of("Asia/Tokyo"));
 
 							String tags = task.get("tags") == null ? "タグなし" : String.valueOf(task.get("tags"));
 
-							String commentsText = task.get("comments") == null
-							? "コメントなし"
-							: String.valueOf(task.get("comments")).replace("<br>", "\n");
+							long commentCount = ((Number) task.getOrDefault("commentCount", 0)).longValue();
 
-							String filesText = task.get("files") == null ? "添付なし" : String.valueOf(task.get("files")).replace("<br>", "\n");
+							long attachmentCount = ((Number) task.getOrDefault("attachmentCount", 0)).longValue();
 
 							Object dueDateObject = task.get("dueDate");
 
@@ -548,14 +546,47 @@ LocalDate todayForDeadline = LocalDate.now(ZoneId.of("Asia/Tokyo"));
 
 								<div class="assigned-task-actions">
 
-									<button type="button" class="assigned-icon-button" title="コメント"
-										onclick="openAssignedTaskModal('コメント', 'assigned-comment-<%=taskId%>')">
-										💬</button>
+									<button type="button" class="task-activity-button" title="コメント"
+										aria-label="コメント <%=commentCount%>件"
+										onclick="
+            event.stopPropagation();
+            TaskModal.open({
+                mode: 'activity',
+                taskId: <%=taskId%>,
+                initialTab: 'comment',
+                returnTo: 'mytasks'
+            });
+        ">
 
-									<button type="button" class="assigned-icon-button"
-										title="添付ファイル"
-										onclick="openAssignedTaskModal('添付ファイル', 'assigned-file-<%=taskId%>')">
-										📎</button>
+										<svg class="task-action-icon" aria-hidden="true">
+            <use
+												href="${pageContext.request.contextPath}/icons/task.svg#comment" />
+        </svg>
+
+										<span><%=commentCount%></span>
+
+									</button>
+
+									<button type="button" class="task-activity-button"
+										title="添付ファイル" aria-label="添付ファイル <%=attachmentCount%>件"
+										onclick="
+            event.stopPropagation();
+            TaskModal.open({
+                mode: 'activity',
+                taskId: <%=taskId%>,
+                initialTab: 'attachment',
+                returnTo: 'mytasks'
+            });
+        ">
+
+										<svg class="task-action-icon" aria-hidden="true">
+            <use
+												href="${pageContext.request.contextPath}/icons/task.svg#attachment" />
+        </svg>
+
+										<span><%=attachmentCount%></span>
+
+									</button>
 
 								</div>
 
@@ -593,23 +624,6 @@ LocalDate todayForDeadline = LocalDate.now(ZoneId.of("Asia/Tokyo"));
 									</div>
 
 								</form>
-
-							</div>
-
-
-							<!-- コメント表示 -->
-							<div id="assigned-comment-<%=taskId%>" style="display: none;">
-								<div class="assigned-popup-text"><%=escapeHtml(commentsText)%></div>
-							</div>
-							<!-- ==================================
-                                 添付ファイル表示
-                                 ================================== -->
-
-							<div id="assigned-file-<%=taskId%>" style="display: none;">
-
-								<p class="assigned-popup-text">
-									<%=escapeHtml(filesText)%>
-								</p>
 
 							</div>
 

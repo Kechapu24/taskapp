@@ -5,6 +5,7 @@
 <%@ page import="java.util.*"%>
 <%@ page import="dao.TaskDAO"%>
 <%@ page import="dao.CommentDAO"%>
+<%@ page import="dao.AttachmentDAO"%>
 <%@ page import="java.sql.SQLException"%>
 <%@ page import="dao.OrgDAO"%>
 <%@ page import="model.TaskFilter"%>
@@ -108,6 +109,13 @@ if (!"add".equals(modalMode)) {
 			"taskComments",
 			taskComments);
 
+	// 添付ファイル一覧取得
+	List<Map<String, Object>> taskAttachments = new AttachmentDAO().findByTaskId(modalTaskId);
+
+	request.setAttribute(
+			"taskAttachments",
+			taskAttachments);
+
 	// POST操作用のCSRFトークン
 	synchronized (session) {
 
@@ -123,7 +131,7 @@ if (!"add".equals(modalMode)) {
 
 		} catch (SQLException e) {
 
-	application.log("コメント取得エラー", e);
+	application.log("コメント・添付ファイル取得エラー", e);
 
 	response.sendError(500);
 	return;

@@ -337,34 +337,9 @@
 .assigned-task-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 4px;
     flex-shrink: 0;
 }
-
-.assigned-icon-button {
-    padding: 3px 5px;
-
-    border: none;
-    border-radius: 4px;
-
-    background: transparent;
-    color: #34495e;
-
-    cursor: pointer;
-    font-size: 15px;
-}
-
-.assigned-icon-button:hover {
-    background: var(--ui-hover);
-    color: #3498db;
-}
-
-.assigned-popup-text {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    line-height: 1.7;
-}
-
 
 /* ==========================================
    担当タスク：空・エラー表示
@@ -991,8 +966,7 @@ body.dark-theme .assigned-task-deadline.assigned-deadline-soon {
     color: #ff9999;
 }
 
-body.dark-theme .assigned-menu-button,
-body.dark-theme .assigned-icon-button {
+body.dark-theme .assigned-menu-button {
     color: var(--ui-text);
 }
 
@@ -1140,13 +1114,6 @@ body.dark-theme .pti-name.completed-task {
     text-align: left;
 }
 
-.assigned-task-modal-body .assigned-popup-text {
-    margin: 0 !important;
-    padding: 0 !important;
-    text-align: left !important;
-    line-height: 1.6;
-    white-space: pre-line;
-}
 /* ==========================================
    マイタスクの背景色（反転配色）
    ========================================== */

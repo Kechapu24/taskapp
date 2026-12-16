@@ -643,11 +643,20 @@
 }
 
 .htc-right {
-	display: flex;
-	align-items: center;
-	gap: 24px;
-	flex-shrink: 0;
-	position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+/* コメント・添付ファイル */
+
+.htc-activity-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
 }
 
 .htc-info {

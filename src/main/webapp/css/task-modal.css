@@ -1059,6 +1059,100 @@ body.custom-theme .new-tag-row button:hover {
     background: var(--ui-hover);
 }
 
+/* ========================================
+   添付ファイル機能
+   ======================================== */
+
+/* ファイルアイコン */
+
+.task-attachment-icon {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+
+    background: var(--ui-column);
+    color: var(--ui-muted);
+    border-radius: 5px;
+}
+
+.task-attachment-icon .task-action-icon {
+    width: 20px;
+    height: 20px;
+}
+
+/* ファイル名 */
+
+.task-attachment-name {
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+/* 操作ボタン */
+
+.task-attachment-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.task-attachment-actions form {
+    margin: 0;
+}
+
+.task-attachment-actions a {
+    text-decoration: none;
+}
+
+/* ファイル選択欄 */
+
+.task-attachment-input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px;
+
+    background: var(--ui-input);
+    color: var(--ui-text);
+
+    border: 1px solid var(--ui-border);
+    border-radius: 4px;
+
+    font: inherit;
+}
+
+/* ファイル選択ボタン */
+
+.task-attachment-input::file-selector-button {
+    padding: 5px 8px;
+    margin-right: 8px;
+
+    background: var(--ui-selected);
+    color: var(--ui-text);
+
+    border: 1px solid var(--ui-border);
+    border-radius: 4px;
+
+    cursor: pointer;
+}
+
+.task-attachment-input::file-selector-button:hover {
+    background: var(--ui-hover);
+}
+
+/* 容量制限 */
+
+.task-attachment-limit {
+    margin-right: auto;
+    font-size: 12px;
+    color: var(--ui-muted);
+}
+
 /* 未設定・データなし */
 
 .detail-empty {

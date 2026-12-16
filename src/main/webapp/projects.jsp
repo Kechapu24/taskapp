@@ -28,8 +28,13 @@ if (action != null) {
 	String pId = request.getParameter("projectId");
 
 	String sql = "SELECT t.task_id, " + "t.task_name, " + "t.status, "
-			+ "TO_CHAR(t.due_date, 'YYYY-MM-DD') AS fmt_due_date " + "FROM task t "
-			+ "JOIN project p ON p.project_id = t.project_id " + "WHERE t.project_id = ? "
+			+ "TO_CHAR(t.due_date, 'YYYY-MM-DD') AS fmt_due_date, "
+
+			+ "(SELECT COUNT(*) FROM comment c " + "WHERE c.task_id = t.task_id) AS comment_count, "
+
+			+ "(SELECT COUNT(*) FROM attachment a " + "WHERE a.task_id = t.task_id) AS attachment_count "
+
+			+ "FROM task t " + "JOIN project p ON p.project_id = t.project_id " + "WHERE t.project_id = ? "
 			+ (activeOrgId == null
 					? "AND p.user_id = ? AND p.org_id IS NULL "
 					: "AND p.org_id = ? AND p.user_id IS NULL ")
@@ -47,6 +52,9 @@ if (action != null) {
 		String taskName = rs.getString("task_name");
 		String status = rs.getString("status");
 		String dueDate = rs.getString("fmt_due_date");
+
+		long commentCount = rs.getLong("comment_count");
+		long attachmentCount = rs.getLong("attachment_count");
 
 		if (dueDate == null)
 			dueDate = "";
@@ -68,6 +76,48 @@ if (action != null) {
 		out.print("</div>");
 
 		out.print("<div class='htc-right'>");
+		
+		// コメント・添付ファイルボタン
+		out.print("<div class='htc-activity-actions'>");
+
+		// コメント
+		out.print(
+		        "<button type='button' "
+		        + "class='task-activity-button' "
+		        + "title='コメント' "
+		        + "aria-label='コメント " + commentCount + "件' "
+		        + "data-open-task-activity='comment' "
+		        + "data-task-id='" + taskId + "'>"
+
+		        + "<svg class='task-action-icon' aria-hidden='true'>"
+		        + "<use href='" + request.getContextPath()
+		        + "/icons/task.svg#comment'></use>"
+		        + "</svg>"
+
+		        + "<span>" + commentCount + "</span>"
+		        + "</button>"
+		);
+
+		// 添付ファイル
+		out.print(
+		        "<button type='button' "
+		        + "class='task-activity-button' "
+		        + "title='添付ファイル' "
+		        + "aria-label='添付ファイル " + attachmentCount + "件' "
+		        + "data-open-task-activity='attachment' "
+		        + "data-task-id='" + taskId + "'>"
+
+		        + "<svg class='task-action-icon' aria-hidden='true'>"
+		        + "<use href='" + request.getContextPath()
+		        + "/icons/task.svg#attachment'></use>"
+		        + "</svg>"
+
+		        + "<span>" + attachmentCount + "</span>"
+		        + "</button>"
+		);
+
+		out.print("</div>");
+		
 		if (!dateStr.isEmpty()) {
 			out.print("<span class='htc-info'>📅 " + dateStr + "</span>");
 		}

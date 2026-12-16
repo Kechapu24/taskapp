@@ -49,18 +49,16 @@ public class TaskDAO {
 						+ "p.project_id, "
 						+ "p.project_name, "
 						+ "COALESCE(string_agg(DISTINCT u.user_name, ', '), '未設定') AS assignees, "
-						+ "COALESCE(string_agg(DISTINCT c.comment_text, '<br>'), 'コメントなし') AS comments, "
-						+ "COALESCE(string_agg(DISTINCT a.file_name, '<br>'), '添付なし') AS files, "
-						+ "COUNT(DISTINCT c.comment_id) AS comment_count, "
-						+ "COUNT(DISTINCT a.attachment_id) AS attachment_count, "
+						+ "(SELECT COUNT(*) FROM comment c "
+						+ "WHERE c.task_id = t.task_id) AS comment_count, "
+						+ "(SELECT COUNT(*) FROM attachment a "
+						+ "WHERE a.task_id = t.task_id) AS attachment_count, "
 						+ "COALESCE(string_agg(DISTINCT tg.tag_name, ', '), 'タグなし') AS tags, "
 						+ "COALESCE(string_agg(DISTINCT tg.tag_id::text, ',' ORDER BY tg.tag_id::text), '') AS tag_ids "
 						+ "FROM task t "
 						+ "JOIN project p ON t.project_id = p.project_id "
 						+ "LEFT JOIN task_assignee ta ON t.task_id = ta.task_id "
 						+ "LEFT JOIN users u ON ta.user_id = u.user_id "
-						+ "LEFT JOIN comment c ON t.task_id = c.task_id "
-						+ "LEFT JOIN attachment a ON t.task_id = a.task_id "
 						+ "LEFT JOIN task_tag tt ON t.task_id = tt.task_id "
 						+ "LEFT JOIN tag tg ON tt.tag_id = tg.tag_id "
 						+ "WHERE 1 = 1 ");
@@ -242,14 +240,6 @@ public class TaskDAO {
 					task.put(
 							"assignees",
 							rs.getString("assignees"));
-
-					task.put(
-							"comments",
-							rs.getString("comments"));
-
-					task.put(
-					        "files",
-					        rs.getString("files"));
 
 					task.put(
 					        "commentCount",
