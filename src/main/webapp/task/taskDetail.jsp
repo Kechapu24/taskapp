@@ -383,40 +383,4 @@ if (rawTagIds != null && !rawTagIds.isEmpty()) {
 
 	</div>
 
-
-	<!-- 添付ファイル -->
-	<div class="detail-section">
-
-		<div class="detail-section-title">添付ファイル</div>
-
-		<div class="detail-file-list">
-
-			<%
-			if (fileList.length == 0) {
-			%>
-
-			<span class="detail-empty"> 添付ファイルはありません </span>
-
-			<%
-			} else {
-
-			for (String fileName : fileList) {
-			%>
-
-			<div class="detail-file-item">
-
-				<span> 📎 </span> <span> <%=fileName%>
-				</span>
-
-			</div>
-
-			<%
-			}
-			}
-			%>
-
-		</div>
-
-	</div>
-
 </div>
