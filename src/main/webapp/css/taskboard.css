@@ -176,82 +176,80 @@
 /* ===== タスクカード：担当者アイコン ===== */
 
 .task-card-assignee-display {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex: 1;
-    min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex: 1;
+	min-width: 0;
 }
 
 /* アイコンを並べる領域 */
 .task-card-assignee-avatars {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: visible;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: visible;
 }
 
 /* 担当者アイコン：20px */
 .task-card-assignee-avatar {
-    position: relative;
-    width: 20px;
-    height: 20px;
-    flex: 0 0 20px;
-    font-size: 9px;
-    border-width: 1px;
-    z-index: 0;
+	position: relative;
+	width: 20px;
+	height: 20px;
+	flex: 0 0 20px;
+	font-size: 9px;
+	border-width: 1px;
+	z-index: 0;
 }
 
 /* JavaScript実行前の仮表示 */
-.task-card-assignee-display:not(.is-ready)
-.task-card-assignee-avatar:nth-child(n+6) {
-    display: none;
+.task-card-assignee-display:not(.is-ready) .task-card-assignee-avatar:nth-child(n+6) {
+	display: none;
 }
 
 /* 6人以上、または幅が狭い場合の重ね表示 */
 .task-card-assignee-avatars.is-overlapping {
-    gap: 0;
+	gap: 0;
 }
 
 /* 約50%ずつ重ねる */
-.task-card-assignee-avatars.is-overlapping
-.task-card-assignee-avatar:not(:first-child) {
-    margin-left: -10px;
+.task-card-assignee-avatars.is-overlapping .task-card-assignee-avatar:not(:first-child) {
+	margin-left: -10px;
 }
 
 /* ホバー時にアイコンを最前面へ */
 .task-card-assignee-avatar:hover {
-    z-index: 10;
+	z-index: 10;
 }
 
 /* 省略人数 */
 .task-card-assignee-more {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    min-width: 24px;
-    height: 20px;
-    padding: 0 5px;
-    border-radius: 12px;
-    background: var(--ui-hover, #eeeeee);
-    color: var(--ui-text, #222222);
-    font-size: 10px;
-    font-weight: bold;
-    white-space: nowrap;
-    cursor: default;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	min-width: 24px;
+	height: 20px;
+	padding: 0 5px;
+	border-radius: 12px;
+	background: var(--ui-hover, #eeeeee);
+	color: var(--ui-text, #222222);
+	font-size: 10px;
+	font-weight: bold;
+	white-space: nowrap;
+	cursor: default;
 }
 
 .task-card-assignee-more.is-visible {
-    display: inline-flex;
+	display: inline-flex;
 }
 
 /* 担当者なし */
 .task-card-assignee-empty {
-    color: var(--ui-muted, #777777);
-    font-size: 12px;
+	color: var(--ui-muted, #777777);
+	font-size: 12px;
 }
 
 
@@ -306,7 +304,7 @@
 }
 
 .task-tag-chip:hover {
-    filter: brightness(0.92);
+	filter: brightness(0.92);
 }
 
 /* 入りきらないタグがあるときの「…」 */
@@ -321,7 +319,7 @@
 }
 
 .task-tag-more {
-    cursor: default;
+	cursor: default;
 }
 
 .icon-button {
@@ -461,16 +459,16 @@
 }
 
 .cancel-button {
-    padding: 8px 14px;
-    background: var(--ui-column);
-    color: var(--ui-text);
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
+	padding: 8px 14px;
+	background: var(--ui-column);
+	color: var(--ui-text);
+	border: none;
+	border-radius: 6px;
+	cursor: pointer;
 }
 
 .cancel-button:hover {
-    background: var(--ui-hover);
+	background: var(--ui-hover);
 }
 
 .delete-button {
@@ -789,54 +787,124 @@ body.custom-theme .custom-theme-accent-active.active {
 
 /* カード一覧・ドロップ領域 */
 #taskBoard .task-column-list {
-    min-width: 0;
-    min-height: 60px;
+	min-width: 0;
+	min-height: 60px;
 }
 
 /* ドラッグ可能なカード */
 #taskBoard .task-card[draggable="true"] {
-    cursor: grab;
+	cursor: grab;
 }
 
 /* ドラッグ中 */
 #taskBoard .task-card.is-dnd-dragging {
-    opacity: 0.4;
-    cursor: grabbing;
+	opacity: 0.4;
+	cursor: grabbing;
 }
 
 /* ドラッグ元を一時的にレイアウトから退避 */
 #taskBoard .task-card.is-dnd-source {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	opacity: 0;
+	pointer-events: none;
 }
 
 /* カードの挿入位置 */
 #taskBoard .task-drop-placeholder {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 40px;
-    margin-bottom: 8px;
-    border: 2px dashed var(--ui-muted);
-    border-radius: 8px;
-    background: var(--ui-selected);
-    opacity: 0.65;
-    pointer-events: none;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 0;
+	margin-bottom: 8px;
+
+	border: 2px dashed var(--ui-muted);
+	border-radius: 8px;
+
+	background: var(--ui-selected);
+
+	opacity: 0.65;
+	pointer-events: none;
+}
+
+/* カスタムテーマの挿入スペース */
+body.custom-theme #taskBoard .task-drop-placeholder {
+	border-color: var(--custom-text-color);
+
+	background: color-mix(in srgb,
+			var(--custom-bg-color) 85%,
+			var(--custom-text-color) 15%);
 }
 
 /* 既存の操作ボタン */
 #taskBoard .task-card button,
 #taskBoard .task-card a {
-    cursor: pointer;
+	cursor: pointer;
 }
 
 /* ステータス保存中 */
 #taskBoard .task-card.is-dnd-saving {
-    cursor: progress;
+	cursor: progress;
+}
+
+/* ========================================
+   タスクボード エラーメッセージ
+======================================== */
+
+.task-board-message {
+	position: fixed;
+	right: 24px;
+	bottom: 24px;
+	z-index: 10000;
+
+	display: flex;
+	align-items: flex-start;
+	gap: 16px;
+
+	max-width: min(360px, calc(100vw - 48px));
+	box-sizing: border-box;
+	padding: 14px 16px;
+
+	background: var(--ui-surface);
+	color: var(--ui-text);
+
+	border: 1px solid var(--ui-border);
+	border-left: 4px solid #d9534f;
+	border-radius: 8px;
+
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+
+	font-size: 13px;
+	line-height: 1.6;
+	white-space: pre-line;
+}
+
+.task-board-message-close {
+	flex-shrink: 0;
+
+	padding: 0 4px;
+
+	background: transparent;
+	color: var(--ui-muted);
+
+	border: none;
+
+	font-size: 20px;
+	line-height: 1;
+
+	cursor: pointer;
+}
+
+.task-board-message-close:hover {
+	color: var(--ui-text);
+}
+
+/* 保存中のカード内ボタン */
+#taskBoard .task-card.is-dnd-saving button,
+#taskBoard .task-card.is-dnd-saving a {
+	cursor: progress;
 }

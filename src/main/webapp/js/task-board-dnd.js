@@ -154,6 +154,63 @@ document.addEventListener("DOMContentLoaded", function() {
 		}
 	}
 
+	// ========================================
+	// エラーメッセージの表示
+	// ========================================
+
+	function showBoardMessage(message) {
+
+		const oldMessage =
+			document.getElementById("taskBoardMessage");
+
+		if (oldMessage) {
+
+			oldMessage.remove();
+		}
+
+		const container =
+			document.createElement("div");
+
+		container.id = "taskBoardMessage";
+
+		container.className = "task-board-message";
+
+		container.setAttribute("role", "alert");
+
+		const text =
+			document.createElement("span");
+
+		text.textContent = message;
+
+		const closeButton =
+			document.createElement("button");
+
+		closeButton.type = "button";
+
+		closeButton.className =
+			"task-board-message-close";
+
+		closeButton.textContent = "×";
+
+		closeButton.setAttribute(
+			"aria-label",
+			"閉じる"
+		);
+
+		closeButton.addEventListener(
+			"click",
+			function() {
+
+				container.remove();
+			}
+		);
+
+		container.appendChild(text);
+
+		container.appendChild(closeButton);
+
+		document.body.appendChild(container);
+	}
 
 	// ========================================
 	// 6. 並び順の保存
@@ -183,19 +240,10 @@ document.addEventListener("DOMContentLoaded", function() {
 
 				storageWarningShown = true;
 
-				const message =
-					document.createElement("p");
-
-				message.className =
-					"task-order-warning";
-
-				message.setAttribute("role", "status");
-
-				message.textContent =
+				showBoardMessage(
 					"並び順を保存できません。"
-					+ "再読み込みすると元に戻る場合があります。";
-
-				board.before(message);
+					+ "\n再読み込みすると元に戻る場合があります。"
+				);
 			}
 
 			return false;
@@ -497,6 +545,144 @@ document.addEventListener("DOMContentLoaded", function() {
 	}
 
 	// ========================================
+	// カード移動アニメーション（FLIP）
+	// ========================================
+
+	const cardAnimations = new WeakMap();
+
+	const animationDuration = 170;
+
+
+	// DOMの変更前後でカードをアニメーション
+	function animateBoardChange(change) {
+
+		// アニメーションを減らすOS設定に対応
+		if (
+			window.matchMedia(
+				"(prefers-reduced-motion: reduce)"
+			).matches
+			|| typeof Element.prototype.animate !== "function"
+		) {
+
+			change();
+
+			return;
+		}
+
+		const cards = columns.flatMap(function(column) {
+
+			const list =
+				column.querySelector(".task-column-list");
+
+			return list ? getCards(list) : [];
+
+		}).filter(function(card) {
+
+			return !card.classList.contains(
+				"is-dnd-source"
+			)
+				&& (!dragState || card !== dragState.card);
+		});
+
+
+		// 1. 移動前の表示位置を記録
+		const firstPositions = new Map();
+
+		cards.forEach(function(card) {
+
+			firstPositions.set(
+				card,
+				card.getBoundingClientRect()
+			);
+		});
+
+
+		// 2. 実行中のアニメーションを解除
+		cards.forEach(function(card) {
+
+			const animation =
+				cardAnimations.get(card);
+
+			if (animation) {
+
+				animation.cancel();
+
+				cardAnimations.delete(card);
+			}
+		});
+
+
+		// 3. 実際のDOMを変更
+		change();
+
+
+		// 4. 移動後の位置を取得
+		const lastPositions = new Map();
+
+		cards.forEach(function(card) {
+
+			lastPositions.set(
+				card,
+				card.getBoundingClientRect()
+			);
+		});
+
+
+		// 5. 座標差を利用して滑らかに移動
+		cards.forEach(function(card) {
+
+			const first =
+				firstPositions.get(card);
+
+			const last =
+				lastPositions.get(card);
+
+			const deltaX =
+				first.left - last.left;
+
+			const deltaY =
+				first.top - last.top;
+
+			if (
+				Math.abs(deltaX) < 1
+				&& Math.abs(deltaY) < 1
+			) {
+
+				return;
+			}
+
+			const animation = card.animate(
+				[
+					{
+						transform:
+							`translate(${deltaX}px, ${deltaY}px)`
+					},
+					{
+						transform: "translate(0, 0)"
+					}
+				],
+				{
+					duration: animationDuration,
+
+					easing: "cubic-bezier(0.2, 0, 0.2, 1)"
+				}
+			);
+
+			cardAnimations.set(card, animation);
+
+			animation.onfinish = function() {
+
+				if (
+					cardAnimations.get(card) === animation
+				) {
+
+					cardAnimations.delete(card);
+				}
+			};
+		});
+	}
+
+	// ========================================
 	// 15. ドラッグ開始・終了
 	// ========================================
 
@@ -573,22 +759,34 @@ document.addEventListener("DOMContentLoaded", function() {
 
 
 	// ドラッグ終了時の共通処理
-	function finishDrag() {
+	function finishDrag(withAnimation = true) {
 
 		if (!dragState) {
 			return;
 		}
 
-		dragState.card.classList.remove(
-			"is-dnd-dragging",
-			"is-dnd-source"
-		);
+		function cleanup() {
 
-		dragState.placeholder.remove();
+			dragState.card.classList.remove(
+				"is-dnd-dragging",
+				"is-dnd-source"
+			);
 
-		dragState = null;
+			dragState.placeholder.remove();
 
-		blockedDragCard = null;
+			dragState = null;
+
+			blockedDragCard = null;
+		}
+
+		if (withAnimation) {
+
+			animateBoardChange(cleanup);
+
+		} else {
+
+			cleanup();
+		}
 	}
 
 	// ========================================
@@ -610,8 +808,23 @@ document.addEventListener("DOMContentLoaded", function() {
 			const rect =
 				card.getBoundingClientRect();
 
+			let offsetY = 0;
+
+			// アニメーションによる座標の変化を除外
+			if (cardAnimations.has(card)) {
+
+				const transform =
+					getComputedStyle(card).transform;
+
+				if (transform !== "none") {
+
+					offsetY =
+						new DOMMatrixReadOnly(transform).m42;
+				}
+			}
+
 			const middle =
-				rect.top + rect.height / 2;
+				rect.top - offsetY + rect.height / 2;
 
 			if (pointerY < middle) {
 
@@ -642,10 +855,13 @@ document.addEventListener("DOMContentLoaded", function() {
 		// 最初に元の位置へスペースを配置
 		if (!placeholder.isConnected) {
 
-			dragState.sourceList.insertBefore(
-				placeholder,
-				card
-			);
+			animateBoardChange(function() {
+
+				list.insertBefore(
+					placeholder,
+					nextCard
+				);
+			});
 
 			card.classList.add(
 				"is-dnd-source"
@@ -935,11 +1151,14 @@ document.addEventListener("DOMContentLoaded", function() {
 			// 6. 失敗時は元の状態に復元
 			// ================================
 
-			sourceList.appendChild(card);
+			animateBoardChange(function() {
 
-			currentOrder = previousOrder;
+				sourceList.appendChild(card);
 
-			applyOrder(currentOrder);
+				currentOrder = previousOrder;
+
+				applyOrder(currentOrder);
+			});
 
 			updateColumnCounts();
 
@@ -953,7 +1172,7 @@ document.addEventListener("DOMContentLoaded", function() {
 				error
 			);
 
-			window.alert(
+			showBoardMessage(
 				"タスクの状態を更新できませんでした。"
 				+ "\n画面の表示を元に戻しました。"
 				+ "\n必要に応じて再読み込みしてください。"
@@ -1027,12 +1246,15 @@ document.addEventListener("DOMContentLoaded", function() {
 		if (state.sourceKey === targetKey) {
 
 			// 実際のカードを移動
-			list.insertBefore(
-				card,
-				placeholder
-			);
+			animateBoardChange(function() {
 
-			finishDrag();
+				list.insertBefore(
+					card,
+					placeholder
+				);
+
+				finishDrag(false);
+			});
 
 			const visibleIds =
 				getCards(list).map(getTaskId);
@@ -1074,14 +1296,17 @@ document.addEventListener("DOMContentLoaded", function() {
 				nextTaskId
 			);
 
-		finishDrag();
+		animateBoardChange(function() {
 
-		commitHorizontalMove(
-			state,
-			list,
-			nextCard,
-			nextOrder
-		);
+			finishDrag(false);
+
+			commitHorizontalMove(
+				state,
+				list,
+				nextCard,
+				nextOrder
+			);
+		});
 	}
 
 	// ========================================
@@ -1200,6 +1425,59 @@ document.addEventListener("DOMContentLoaded", function() {
 		true
 	);
 
+	// DB保存中のタスクに対する
+	// ボタン操作の競合を防止
+	document.addEventListener(
+		"click",
+		function(event) {
+
+			if (!movePending) {
+				return;
+			}
+
+			const savingCard =
+				board.querySelector(
+					".task-card.is-dnd-saving"
+				);
+
+			if (!savingCard) {
+				return;
+			}
+
+			const action =
+				event.target.closest(
+					interactiveSelector
+				);
+
+			if (!action) {
+				return;
+			}
+
+			const panel =
+				document.getElementById("panelContent");
+
+			// 保存中のカード内の操作
+			const isCardAction =
+				savingCard.contains(action);
+
+			// 保存中のカードが選択されている場合の
+			// 右側詳細パネル内の操作
+			const isPanelAction =
+				panel
+				&& panel.contains(action)
+				&& savingCard.classList.contains(
+					"selected"
+				);
+
+			if (isCardAction || isPanelAction) {
+
+				event.preventDefault();
+
+				event.stopImmediatePropagation();
+			}
+		},
+		true
+	);
 
 	// 無効な場所へのドロップ・Escにも対応
 	document.addEventListener(
@@ -1233,10 +1511,30 @@ document.addEventListener("DOMContentLoaded", function() {
 
 			if (dragState.placeholder.isConnected) {
 
-				dragState.sourceList.insertBefore(
-					dragState.placeholder,
-					dragState.card
-				);
+				const placeholder =
+					dragState.placeholder;
+
+				const card =
+					dragState.card;
+
+				// 既に移動元に戻っている場合は処理しない
+				if (
+					placeholder.parentElement
+					=== dragState.sourceList
+					&& placeholder.nextElementSibling
+					=== card
+				) {
+
+					return;
+				}
+
+				animateBoardChange(function() {
+
+					dragState.sourceList.insertBefore(
+						placeholder,
+						card
+					);
+				});
 			}
 		}
 	);
