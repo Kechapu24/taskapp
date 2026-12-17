@@ -125,7 +125,14 @@
             row.classList.add("unread");
         }
 
-        row.href = "<%= request.getContextPath() %>/notifications.jsp";
+        // タスクIDがある通知はタスクボードの該当タスクへ移動
+        if (item.taskId !== null && item.taskId !== undefined
+                && Number(item.taskId) > 0) {
+            row.href = "<%= request.getContextPath() %>/taskboard.jsp?taskId="
+                    + encodeURIComponent(item.taskId);
+        } else {
+            row.href = "<%= request.getContextPath() %>/notifications.jsp";
+        }
 
         const icon = document.createElement("span");
         icon.className = "notification-row-icon";
@@ -218,7 +225,7 @@
 
             }
 
-            // 通知センターへ移動
+            // taskIdがある場合は該当タスク、ない場合は通知センターへ移動
             window.location.href = row.href;
 		});
         return row;
