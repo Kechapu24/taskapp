@@ -782,3 +782,61 @@ body.custom-theme .custom-theme-accent-active.active {
 .menu-dropdown .delete-menu-button {
 	color: #d9534f;
 }
+
+/* ========================================
+   タスクボード ドラッグ＆ドロップ
+======================================== */
+
+/* カード一覧・ドロップ領域 */
+#taskBoard .task-column-list {
+    min-width: 0;
+    min-height: 60px;
+}
+
+/* ドラッグ可能なカード */
+#taskBoard .task-card[draggable="true"] {
+    cursor: grab;
+}
+
+/* ドラッグ中 */
+#taskBoard .task-card.is-dnd-dragging {
+    opacity: 0.4;
+    cursor: grabbing;
+}
+
+/* ドラッグ元を一時的にレイアウトから退避 */
+#taskBoard .task-card.is-dnd-source {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* カードの挿入位置 */
+#taskBoard .task-drop-placeholder {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 40px;
+    margin-bottom: 8px;
+    border: 2px dashed var(--ui-muted);
+    border-radius: 8px;
+    background: var(--ui-selected);
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+/* 既存の操作ボタン */
+#taskBoard .task-card button,
+#taskBoard .task-card a {
+    cursor: pointer;
+}
+
+/* ステータス保存中 */
+#taskBoard .task-card.is-dnd-saving {
+    cursor: progress;
+}

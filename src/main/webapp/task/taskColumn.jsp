@@ -13,22 +13,27 @@ String columnStatus = (String) request.getAttribute("columnStatus");
 List<Map<String, Object>> columnTasks = (List<Map<String, Object>>) request.getAttribute("columnTasks");
 
 String columnClass = "";
+String columnKey = "";
 
 if ("未着手".equals(columnStatus)) {
 	columnClass = "status-todo";
+	columnKey = "todo";
 } else if ("進行中".equals(columnStatus)) {
 	columnClass = "status-doing";
+	columnKey = "doing";
 } else if ("完了".equals(columnStatus)) {
 	columnClass = "status-done";
+	columnKey = "done";
 }
 %>
 
-<div class="task-column <%=columnClass%>">
+<div class="task-column <%=columnClass%>"
+	data-status="<%=columnStatus%>" data-column-key="<%=columnKey%>">
 
 	<div class="column-header">
 
 		<h2>
-			<%=columnTitle%>（<%=columnTasks.size()%>）
+			<%=columnTitle%>（<span class="column-task-count"><%=columnTasks.size()%></span>）
 		</h2>
 
 		<button class="add-task-btn-small custom-theme-accent"
@@ -36,16 +41,20 @@ if ("未着手".equals(columnStatus)) {
 
 	</div>
 
-	<%
-	for (Map<String, Object> task : columnTasks) {
+	<div class="task-column-list">
 
-		request.setAttribute("taskData", task);
-	%>
+		<%
+		for (Map<String, Object> task : columnTasks) {
 
-	<jsp:include page="/task/taskCard.jsp" />
+			request.setAttribute("taskData", task);
+		%>
 
-	<%
-	}
-	%>
+		<jsp:include page="/task/taskCard.jsp" />
+
+		<%
+		}
+		%>
+
+	</div>
 
 </div>

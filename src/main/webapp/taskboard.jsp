@@ -24,6 +24,7 @@
 <script src="js/assignee-editor.js" defer></script>
 <script src="js/tag-editor.js" defer></script>
 <script src="js/task-modal.js" defer></script>
+<script src="js/task-board-dnd.js" defer></script>
 </head>
 <body class="${themeValue}-theme font-${themeFontSize}"
 	style="--custom-bg-color: ${themeBgColor};
@@ -45,6 +46,31 @@
 			<div class="content-body">
 
 				<%@ include file="common/mode.jsp"%>
+
+				<%
+				// 団体モードの場合は現在の所属を確認
+				if (!personalMode && !new dao.OrgDAO().isUserMemberOfOrg(loginUserId, activeOrgId)) {
+
+					response.sendError(403);
+
+					return;
+				}
+
+				// ドラッグ＆ドロップ用CSRFトークン
+				String taskMoveCsrfToken;
+
+				synchronized (session) {
+
+					taskMoveCsrfToken = (String) session.getAttribute("taskMoveCsrfToken");
+
+					if (taskMoveCsrfToken == null) {
+
+						taskMoveCsrfToken = java.util.UUID.randomUUID().toString();
+
+						session.setAttribute("taskMoveCsrfToken", taskMoveCsrfToken);
+					}
+				}
+				%>
 
 				<%
 				String scopeCondition;
@@ -82,12 +108,14 @@
 				taskFilter.setSort(sort);
 
 				TaskDAO taskDAO = new TaskDAO();
-				
-				List<Map<String, Object>> boardProjectOptions = taskDAO.getProjectOptionsForBoard(
-					        loginUserId, activeOrgId);
-					request.setAttribute("boardProjectOptions",boardProjectOptions);
+
+				List<Map<String, Object>> boardProjectOptions = taskDAO.getProjectOptionsForBoard(loginUserId, activeOrgId);
+				request.setAttribute("boardProjectOptions", boardProjectOptions);
 
 				List<Map<String, Object>> allTasks = taskDAO.getTasksForBoard(loginUserId, activeOrgId, taskFilter);
+
+				// 並び順管理用の全タスクID
+				Map<String, List<Integer>> boardOrderSnapshot = taskDAO.getBoardOrderSnapshot(loginUserId, activeOrgId, sort);
 
 				List<Map<String, Object>> tagOptions = taskDAO.getTagOptionsForBoard(loginUserId, activeOrgId);
 
@@ -137,7 +165,14 @@
 
 				<div class="task-board-wrapper">
 
-					<div class="task-board">
+					<div class="task-board" id="taskBoard"
+						data-user-id="<%=loginUserId%>"
+						data-scope="<%=personalMode ? "personal" : "org:" + activeOrgId%>"
+						data-move-url="<%=request.getContextPath()%>/TaskMoveServlet"
+						data-csrf-token="<%=taskMoveCsrfToken%>"
+						data-order-todo="<%=boardOrderSnapshot.get("todo")%>"
+						data-order-doing="<%=boardOrderSnapshot.get("doing")%>"
+						data-order-done="<%=boardOrderSnapshot.get("done")%>">
 
 						<%
 						request.setAttribute("columnTitle", "未着手");
@@ -373,17 +408,37 @@
 
 							<h3>並び替え</h3>
 
-							<form method="get" action="taskboard.jsp" class="filter-form">
+							<form method="get" action="taskboard.jsp" class="filter-form"
+								id="taskBoardSortForm">
 
-								<!-- 検索条件を維持したいのでhiddenで引き継ぐ -->
+								<!-- 現在の検索・絞り込み条件を引き継ぐ -->
 								<input type="hidden" name="keyword"
-									value="<%=request.getParameter("keyword") == null ? "" : request.getParameter("keyword")%>">
+									value="<c:out value='${param.keyword}'/>"> <input
+									type="hidden" name="project_id"
+									value="<c:out value='${param.project_id}'/>"> <input
+									type="hidden" name="user_id"
+									value="<c:out value='${param.user_id}'/>"> <input
+									type="hidden" name="priority"
+									value="<c:out value='${param.priority}'/>"> <input
+									type="hidden" name="deadline"
+									value="<c:out value='${param.deadline}'/>"> <input
+									type="hidden" name="tag_id"
+									value="<c:out value='${param.tag_id}'/>"> <input
+									type="hidden" name="taskId"
+									value="<c:out value='${param.taskId}'/>"> <label>並び順</label>
 
-								<label>並び順</label> <select name="sort">
+								<select name="sort" id="taskBoardSort">
+
+									<option value="default">デフォルト</option>
+
 									<option value="due_asc">期限が近い順</option>
+
 									<option value="due_desc">期限が遠い順</option>
+
 									<option value="priority">優先度順</option>
+
 									<option value="name">タスク名順</option>
+
 								</select>
 
 								<button type="submit" class="filter-submit custom-theme-accent">適用</button>
@@ -458,18 +513,16 @@
 			</script>
 
 			<script>
+				function openAddTaskModal(status) {
 
-			function openAddTaskModal(status) {
+					TaskModal.open({
+						mode : "add",
+						status : status,
+						sourceId : "task-add-form"
+					});
 
-			    TaskModal.open({
-			        mode: "add",
-			        status: status,
-			        sourceId: "task-add-form"
-			    });
-
-			    closeAllTaskMenus();
-			}
-
+					closeAllTaskMenus();
+				}
 			</script>
 
 			<script>
@@ -752,226 +805,209 @@
 
 
 			<script>
-(function () {
+				(function() {
 
-    function updateTaskAssigneeOverflow() {
+					function updateTaskAssigneeOverflow() {
 
-        const displays = document.querySelectorAll(
-            ".task-card-assignee-display"
-        );
+						const displays = document
+								.querySelectorAll(".task-card-assignee-display");
 
-        displays.forEach(function (display) {
+						displays
+								.forEach(function(display) {
 
-            const avatarRow = display.querySelector(
-                ".task-card-assignee-avatars"
-            );
+									const avatarRow = display
+											.querySelector(".task-card-assignee-avatars");
 
-            const more = display.querySelector(
-                ".task-card-assignee-more"
-            );
+									const more = display
+											.querySelector(".task-card-assignee-more");
 
-            if (!avatarRow || !more) {
-                return;
-            }
+									if (!avatarRow || !more) {
+										return;
+									}
 
-            const avatars = Array.from(
-                avatarRow.querySelectorAll(
-                    ".task-card-assignee-avatar"
-                )
-            );
+									const avatars = Array
+											.from(avatarRow
+													.querySelectorAll(".task-card-assignee-avatar"));
 
-            const total = avatars.length;
+									const total = avatars.length;
 
-            if (total === 0) {
-                return;
-            }
+									if (total === 0) {
+										return;
+									}
 
-            // 前回の計算結果をいったん解除
-            display.classList.add("is-ready");
-            avatarRow.classList.remove("is-overlapping");
+									// 前回の計算結果をいったん解除
+									display.classList.add("is-ready");
+									avatarRow.classList
+											.remove("is-overlapping");
 
-            avatars.forEach(function (avatar) {
-                avatar.style.display = "inline-flex";
-            });
+									avatars.forEach(function(avatar) {
+										avatar.style.display = "inline-flex";
+									});
 
-            more.style.display = "none";
+									more.style.display = "none";
 
-            // 担当者表示に使える横幅
-            const availableWidth = display.clientWidth;
+									// 担当者表示に使える横幅
+									const availableWidth = display.clientWidth;
 
-            if (availableWidth <= 0) {
-                return;
-            }
+									if (availableWidth <= 0) {
+										return;
+									}
 
-            const iconWidth = avatars[0]
-                .getBoundingClientRect().width;
+									const iconWidth = avatars[0]
+											.getBoundingClientRect().width;
 
-            const gap = parseFloat(
-                window.getComputedStyle(avatarRow).gap
-            ) || 0;
+									const gap = parseFloat(window
+											.getComputedStyle(avatarRow).gap) || 0;
 
-            const displayGap = parseFloat(
-                window.getComputedStyle(display).gap
-            ) || 0;
+									const displayGap = parseFloat(window
+											.getComputedStyle(display).gap) || 0;
 
-            // 通常配置した場合の横幅
-            const normalWidth =
-                total * iconWidth +
-                Math.max(0, total - 1) * gap;
+									// 通常配置した場合の横幅
+									const normalWidth = total * iconWidth
+											+ Math.max(0, total - 1) * gap;
 
-            // 6人以上、または通常配置では収まらない場合
-            const overlapMode =
-                total > 5 || normalWidth > availableWidth;
+									// 6人以上、または通常配置では収まらない場合
+									const overlapMode = total > 5
+											|| normalWidth > availableWidth;
 
-            const overlapWidth = iconWidth / 2;
+									const overlapWidth = iconWidth / 2;
 
-            avatarRow.classList.toggle(
-                "is-overlapping",
-                overlapMode
-            );
+									avatarRow.classList.toggle(
+											"is-overlapping", overlapMode);
 
-            // 最大5人まで表示
-            const maximumVisible = Math.min(total, 5);
+									// 最大5人まで表示
+									const maximumVisible = Math.min(total, 5);
 
-            let visibleCount = 0;
+									let visibleCount = 0;
 
-            // 最大人数から順に、収まる人数を探す
-            for (
-                let count = maximumVisible;
-                count >= 0;
-                count--
-            ) {
+									// 最大人数から順に、収まる人数を探す
+									for (let count = maximumVisible; count >= 0; count--) {
 
-                const hiddenCount = total - count;
+										const hiddenCount = total - count;
 
-                let avatarsWidth = 0;
+										let avatarsWidth = 0;
 
-                if (count > 0) {
+										if (count > 0) {
 
-                    if (overlapMode) {
-                        avatarsWidth =
-                            iconWidth +
-                            (count - 1) * overlapWidth;
-                    } else {
-                        avatarsWidth =
-                            count * iconWidth +
-                            (count - 1) * gap;
-                    }
-                }
+											if (overlapMode) {
+												avatarsWidth = iconWidth
+														+ (count - 1)
+														* overlapWidth;
+											} else {
+												avatarsWidth = count
+														* iconWidth
+														+ (count - 1) * gap;
+											}
+										}
 
-                let moreWidth = 0;
+										let moreWidth = 0;
 
-                if (hiddenCount > 0) {
+										if (hiddenCount > 0) {
 
-                    // 実際の +N の横幅を測定
-                    more.textContent = "+" + hiddenCount;
-                    more.style.display = "inline-flex";
+											// 実際の +N の横幅を測定
+											more.textContent = "+"
+													+ hiddenCount;
+											more.style.display = "inline-flex";
 
-                    moreWidth = more.getBoundingClientRect().width;
-                } else {
-                    more.style.display = "none";
-                }
+											moreWidth = more
+													.getBoundingClientRect().width;
+										} else {
+											more.style.display = "none";
+										}
 
-                const requiredWidth =
-                    avatarsWidth +
-                    (hiddenCount > 0 && count > 0
-                        ? displayGap
-                        : 0) +
-                    moreWidth;
+										const requiredWidth = avatarsWidth
+												+ (hiddenCount > 0 && count > 0 ? displayGap
+														: 0) + moreWidth;
 
-                if (requiredWidth <= availableWidth) {
-                    visibleCount = count;
-                    break;
-                }
-            }
+										if (requiredWidth <= availableWidth) {
+											visibleCount = count;
+											break;
+										}
+									}
 
-            // 計算結果を表示に反映
-            avatars.forEach(function (avatar, index) {
-                avatar.style.display =
-                    index < visibleCount
-                        ? "inline-flex"
-                        : "none";
-            });
+									// 計算結果を表示に反映
+									avatars
+											.forEach(function(avatar, index) {
+												avatar.style.display = index < visibleCount ? "inline-flex"
+														: "none";
+											});
 
-            const hiddenCount = total - visibleCount;
+									const hiddenCount = total - visibleCount;
 
-            if (hiddenCount > 0) {
+									if (hiddenCount > 0) {
 
-                more.textContent = "+" + hiddenCount;
-                more.style.display = "inline-flex";
+										more.textContent = "+" + hiddenCount;
+										more.style.display = "inline-flex";
 
-                // 省略された担当者の名前を表示
-                const hiddenNames = avatars
-                    .slice(visibleCount)
-                    .map(function (avatar) {
-                        return avatar.getAttribute("title") || "";
-                    })
-                    .filter(Boolean);
+										// 省略された担当者の名前を表示
+										const hiddenNames = avatars
+												.slice(visibleCount)
+												.map(
+														function(avatar) {
+															return avatar
+																	.getAttribute("title")
+																	|| "";
+														}).filter(Boolean);
 
-                more.title = hiddenNames.join("\n");
+										more.title = hiddenNames.join("\n");
 
-                more.setAttribute(
-                    "aria-label",
-                    "ほかに" + hiddenCount + "人: " +
-                    hiddenNames.join("、")
-                );
+										more.setAttribute("aria-label", "ほかに"
+												+ hiddenCount + "人: "
+												+ hiddenNames.join("、"));
 
-            } else {
+									} else {
 
-                more.style.display = "none";
-                more.removeAttribute("title");
-                more.removeAttribute("aria-label");
-            }
+										more.style.display = "none";
+										more.removeAttribute("title");
+										more.removeAttribute("aria-label");
+									}
 
-        });
-    }
+								});
+					}
 
-    // 短時間に何度も計算しないようにする
-    let updateScheduled = false;
+					// 短時間に何度も計算しないようにする
+					let updateScheduled = false;
 
-    function scheduleAssigneeUpdate() {
+					function scheduleAssigneeUpdate() {
 
-        if (updateScheduled) {
-            return;
-        }
+						if (updateScheduled) {
+							return;
+						}
 
-        updateScheduled = true;
+						updateScheduled = true;
 
-        requestAnimationFrame(function () {
-            updateScheduled = false;
-            updateTaskAssigneeOverflow();
-        });
-    }
+						requestAnimationFrame(function() {
+							updateScheduled = false;
+							updateTaskAssigneeOverflow();
+						});
+					}
 
-    // 初期表示
-    window.addEventListener("load", function () {
+					// 初期表示
+					window.addEventListener("load",
+							function() {
 
-        scheduleAssigneeUpdate();
+								scheduleAssigneeUpdate();
 
-        // カード幅が変わったときにも再計算
-        if ("ResizeObserver" in window) {
+								// カード幅が変わったときにも再計算
+								if ("ResizeObserver" in window) {
 
-            const observer = new ResizeObserver(
-                scheduleAssigneeUpdate
-            );
+									const observer = new ResizeObserver(
+											scheduleAssigneeUpdate);
 
-            document.querySelectorAll(
-                ".task-card-assignee-row"
-            ).forEach(function (row) {
-                observer.observe(row);
-            });
-        }
+									document.querySelectorAll(
+											".task-card-assignee-row").forEach(
+											function(row) {
+												observer.observe(row);
+											});
+								}
 
-    });
+							});
 
-    // ウィンドウサイズ変更
-    window.addEventListener(
-        "resize",
-        scheduleAssigneeUpdate
-    );
+					// ウィンドウサイズ変更
+					window.addEventListener("resize", scheduleAssigneeUpdate);
 
-})();
-</script>
+				})();
+			</script>
 
 		</main>
 

@@ -71,11 +71,11 @@ public class TaskDAO {
 			sql.append("AND p.org_id = ? ");
 			params.add(activeOrgId);
 		}
-		
+
 		// タスクIDを指定した場合は1件に絞り込む
 		if (filter.getTaskId() != null) {
-		    sql.append("AND t.task_id = ? ");
-		    params.add(filter.getTaskId());
+			sql.append("AND t.task_id = ? ");
+			params.add(filter.getTaskId());
 		}
 
 		// タスク名
@@ -157,28 +157,7 @@ public class TaskDAO {
 						+ "p.project_name ");
 
 		// 並び替え
-		if ("due_desc".equals(filter.getSort())) {
-
-			sql.append("ORDER BY t.due_date DESC NULLS LAST");
-
-		} else if ("priority".equals(filter.getSort())) {
-
-			sql.append(
-					"ORDER BY CASE t.priority "
-							+ "WHEN '高' THEN 1 "
-							+ "WHEN '中' THEN 2 "
-							+ "WHEN '低' THEN 3 "
-							+ "ELSE 4 END, "
-							+ "t.due_date ASC NULLS LAST");
-
-		} else if ("name".equals(filter.getSort())) {
-
-			sql.append("ORDER BY t.task_name ASC");
-
-		} else {
-
-			sql.append("ORDER BY t.due_date ASC NULLS LAST");
-		}
+		sql.append(getBoardOrderBy(filter.getSort()));
 
 		try (
 				Connection conn = DBConnection.getConnection();
@@ -242,16 +221,16 @@ public class TaskDAO {
 							rs.getString("assignees"));
 
 					task.put(
-					        "commentCount",
-					        rs.getLong("comment_count"));
+							"commentCount",
+							rs.getLong("comment_count"));
 
 					task.put(
-					        "attachmentCount",
-					        rs.getLong("attachment_count"));
+							"attachmentCount",
+							rs.getLong("attachment_count"));
 
 					task.put(
-					        "tags",
-					        rs.getString("tags"));
+							"tags",
+							rs.getString("tags"));
 
 					task.put(
 							"tagIds",
@@ -928,6 +907,186 @@ public class TaskDAO {
 			return Integer.parseInt(value);
 		} catch (NumberFormatException e) {
 			return null;
+		}
+	}
+
+	/**
+	 * タスクボードの並び替え条件
+	 */
+	private String getBoardOrderBy(String sort) {
+
+		if ("due_desc".equals(sort)) {
+
+			return "ORDER BY t.due_date DESC NULLS LAST, "
+					+ "t.task_id ASC";
+
+		} else if ("priority".equals(sort)) {
+
+			return "ORDER BY CASE t.priority "
+					+ "WHEN '高' THEN 1 "
+					+ "WHEN '中' THEN 2 "
+					+ "WHEN '低' THEN 3 "
+					+ "ELSE 4 END, "
+					+ "t.due_date ASC NULLS LAST, "
+					+ "t.task_id ASC";
+
+		} else if ("name".equals(sort)) {
+
+			return "ORDER BY t.task_name ASC, "
+					+ "t.task_id ASC";
+
+		} else {
+
+			return "ORDER BY t.due_date ASC NULLS LAST, "
+					+ "t.task_id ASC";
+		}
+	}
+
+	/**
+	 * タスクボード全体の並び順を取得する。
+	 *
+	 * 検索・絞り込み条件は適用せず、
+	 * 現在のユーザー・団体の全タスクIDを取得する。
+	 */
+	public Map<String, List<Integer>> getBoardOrderSnapshot(
+			int loginUserId,
+			Integer activeOrgId,
+			String sort) {
+
+		Map<String, List<Integer>> result = new LinkedHashMap<>();
+
+		result.put("todo", new ArrayList<>());
+		result.put("doing", new ArrayList<>());
+		result.put("done", new ArrayList<>());
+
+		StringBuilder sql = new StringBuilder();
+
+		sql.append(
+				"SELECT t.task_id, t.status "
+						+ "FROM task t "
+						+ "JOIN project p "
+						+ "ON t.project_id = p.project_id ");
+
+		// 個人モード・団体モード
+		if (activeOrgId == null) {
+
+			sql.append("WHERE p.user_id = ? ");
+
+		} else {
+
+			sql.append("WHERE p.org_id = ? ");
+		}
+
+		// 既存の並び替え条件を利用
+		sql.append(getBoardOrderBy(sort));
+
+		try (
+				Connection conn = DBConnection.getConnection();
+
+				PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+
+			stmt.setInt(
+					1,
+					activeOrgId == null
+							? loginUserId
+							: activeOrgId);
+
+			try (ResultSet rs = stmt.executeQuery()) {
+
+				while (rs.next()) {
+
+					int taskId = rs.getInt("task_id");
+
+					String status = rs.getString("status");
+
+					if ("未着手".equals(status)) {
+
+						result.get("todo").add(taskId);
+
+					} else if ("進行中".equals(status)) {
+
+						result.get("doing").add(taskId);
+
+					} else if ("完了".equals(status)) {
+
+						result.get("done").add(taskId);
+					}
+				}
+			}
+
+		} catch (SQLException e) {
+
+			throw new RuntimeException(
+					"タスクの並び順取得中にDBエラーが発生しました",
+					e);
+		}
+
+		return result;
+	}
+
+	/**
+	 * ドラッグ＆ドロップによる
+	 * タスクのステータス更新
+	 */
+	public boolean updateTaskStatusForBoard(
+			int taskId,
+			String fromStatus,
+			String toStatus,
+			int loginUserId,
+			Integer activeOrgId)
+			throws SQLException {
+
+		StringBuilder sql = new StringBuilder();
+
+		sql.append(
+				"UPDATE task t "
+						+ "SET status = ? "
+						+ "FROM project p "
+						+ "WHERE t.project_id = p.project_id "
+						+ "AND t.task_id = ? "
+						+ "AND t.status = ? ");
+
+		// 個人・団体モードによるアクセス範囲
+		if (activeOrgId == null) {
+
+			sql.append(
+					"AND p.user_id = ? "
+							+ "AND p.org_id IS NULL ");
+
+		} else {
+
+			sql.append(
+					"AND p.org_id = ? "
+							+ "AND EXISTS ("
+							+ "SELECT 1 FROM org_member om "
+							+ "WHERE om.org_id = p.org_id "
+							+ "AND om.user_id = ?"
+							+ ") ");
+		}
+
+		try (
+				Connection conn = DBConnection.getConnection();
+
+				PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+
+			stmt.setString(1, toStatus);
+
+			stmt.setInt(2, taskId);
+
+			stmt.setString(3, fromStatus);
+
+			if (activeOrgId == null) {
+
+				stmt.setInt(4, loginUserId);
+
+			} else {
+
+				stmt.setInt(4, activeOrgId);
+
+				stmt.setInt(5, loginUserId);
+			}
+
+			return stmt.executeUpdate() == 1;
 		}
 	}
 }
