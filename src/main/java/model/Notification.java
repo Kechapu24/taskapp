@@ -12,7 +12,9 @@ public class Notification {
     private String projectName;
     private Timestamp createdAt;
     private boolean isRead;
+    private Integer taskId;
 
+    // 既存の7引数コンストラクタとの互換性を維持
     public Notification(
             int notificationId,
             String type,
@@ -21,6 +23,20 @@ public class Notification {
             String projectName,
             Timestamp createdAt,
             boolean isRead) {
+        this(notificationId, type, message, taskName, projectName,
+                createdAt, isRead, null);
+    }
+
+    // タスクIDを含む通知用コンストラクタ
+    public Notification(
+            int notificationId,
+            String type,
+            String message,
+            String taskName,
+            String projectName,
+            Timestamp createdAt,
+            boolean isRead,
+            Integer taskId) {
 
         this.notificationId = notificationId;
         this.type = type;
@@ -29,6 +45,7 @@ public class Notification {
         this.projectName = projectName;
         this.createdAt = createdAt;
         this.isRead = isRead;
+        this.taskId = taskId;
     }
 
     public int getNotificationId() {
@@ -57,5 +74,9 @@ public class Notification {
 
     public boolean isRead() {
         return isRead;
+    }
+
+    public Integer getTaskId() {
+        return taskId;
     }
 }

@@ -214,3 +214,89 @@
         margin-left: auto;
     }
 }
+
+
+
+/* =========================================
+   通知センター：分類・絞り込み
+   ========================================= */
+
+.notification-filter-panel {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 18px 0 8px;
+    padding: 16px;
+    background: var(--ui-surface, #ffffff);
+    border: 1px solid var(--ui-border, #dddddd);
+    border-radius: 10px;
+}
+
+.notification-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 180px;
+}
+
+.notification-filter-field label,
+.notification-unread-filter {
+    color: var(--ui-text, #333333);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.notification-filter-field select,
+.notification-filter-field input {
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--ui-border, #cccccc);
+    border-radius: 6px;
+    background: var(--ui-surface, #ffffff);
+    color: var(--ui-text, #333333);
+    font: inherit;
+}
+
+.notification-search-field {
+    flex: 1;
+}
+
+.notification-unread-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    cursor: pointer;
+}
+
+.notification-unread-filter input {
+    width: 16px;
+    height: 16px;
+}
+
+.notification-filter-result {
+    margin: 8px 0 14px;
+    color: var(--ui-muted, #777777);
+    font-size: 12px;
+}
+
+.notification-item[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    .notification-filter-panel {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .notification-filter-field {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .notification-filter-panel .notification-action-button {
+        align-self: flex-start;
+    }
+}

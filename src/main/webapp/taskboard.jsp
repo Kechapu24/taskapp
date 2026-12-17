@@ -107,11 +107,25 @@
 				taskFilter.setTagId(filterTagId);
 				taskFilter.setSort(sort);
 
+				// 通知から渡されたタスクIDが正しい数値の場合のみ絞り込む
+				String taskIdParam = request.getParameter("taskId");
+				Integer notificationTaskId = null;
+				if (taskIdParam != null && taskIdParam.matches("\\d+")) {
+					try {
+						notificationTaskId = Integer.valueOf(taskIdParam);
+						taskFilter.setTaskId(notificationTaskId);
+					} catch (NumberFormatException e) {
+						// 不正な値は無視して通常のタスク一覧を表示
+					}
+				}
+
 				TaskDAO taskDAO = new TaskDAO();
+
+				// タスクIDが存在しない場合は、削除済みとして画面側に伝える
+				boolean notificationTaskDeleted = notificationTaskId != null && !taskDAO.taskExists(notificationTaskId);
 
 				List<Map<String, Object>> boardProjectOptions = taskDAO.getProjectOptionsForBoard(loginUserId, activeOrgId);
 				request.setAttribute("boardProjectOptions", boardProjectOptions);
-
 				List<Map<String, Object>> allTasks = taskDAO.getTasksForBoard(loginUserId, activeOrgId, taskFilter);
 
 				// 並び順管理用の全タスクID
@@ -610,6 +624,45 @@
 						}
 					}
 				}
+			</script>
+
+			<script>
+				// 通知から遷移した場合、指定されたタスクの詳細を自動表示
+				document
+						.addEventListener(
+								"DOMContentLoaded",
+								function() {
+									const params = new URLSearchParams(
+											window.location.search);
+									const taskId = params.get("taskId");
+
+									if (!taskId || !/^\d+$/.test(taskId)) {
+										return;
+									}
+
+									const card = document
+											.querySelector('.task-card[data-task-id="'
+													+ taskId + '"]');
+
+									if (!card) {
+										const panelContent = document
+												.getElementById("panelContent");
+										if (panelContent) {
+											const taskWasDeleted =
+			<%=notificationTaskDeleted%>
+				;
+											panelContent.textContent = taskWasDeleted ? "このタスクは削除されているため、表示できません。"
+													: "指定されたタスクが見つからないか、表示する権限がありません。";
+										}
+										return;
+									}
+
+									showTaskDetail("detail-" + taskId, card);
+									card.scrollIntoView({
+										behavior : "smooth",
+										block : "center"
+									});
+								});
 			</script>
 
 			<script>

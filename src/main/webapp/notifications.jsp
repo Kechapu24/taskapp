@@ -44,6 +44,39 @@
         return "お知らせ";
     }
 
+    // 通知タイプを絞り込み用カテゴリに分類
+    private String getNotificationCategory(String type) {
+        if (type == null) return "other";
+
+        if ("TASK_CREATED".equals(type)
+                || "TASK_ASSIGNED".equals(type)
+                || "担当者になりました".equals(type)
+                || "STATUS_CHANGED".equals(type)
+                || "TASK_COMPLETED".equals(type)
+                || "PRIORITY_CHANGED".equals(type)) {
+            return "task";
+        }
+
+        if ("COMMENT_ADDED".equals(type)
+                || "MENTION".equals(type)
+                || "COMMENT_REPLY".equals(type)) {
+            return "comment";
+        }
+
+        if (type.startsWith("PROJECT_")
+                || type.startsWith("TEAM_")
+                || type.startsWith("ORG_")) {
+            return "project";
+        }
+
+        if ("FILE_ATTACHED".equals(type)
+                || "REVIEW_REQUESTED".equals(type)) {
+            return "file";
+        }
+
+        return "other";
+    }
+
     private String getNotificationIcon(String type) {
 
         if ("TASK_CREATED".equals(type)) return "➕";
@@ -136,6 +169,40 @@
 
             </div>
 
+            <div class="notification-filter-panel">
+                <div class="notification-filter-field">
+                    <label for="notificationCategoryFilter">通知の種類</label>
+                    <select id="notificationCategoryFilter">
+                        <option value="all">すべて</option>
+                        <option value="task">タスク</option>
+                        <option value="comment">コメント・メンション</option>
+                        <option value="project">プロジェクト・チーム</option>
+                        <option value="file">ファイル・レビュー</option>
+                        <option value="deadline">期限</option>
+                        <option value="other">その他</option>
+                    </select>
+                </div>
+
+                <div class="notification-filter-field notification-search-field">
+                    <label for="notificationSearch">キーワード</label>
+                    <input type="search" id="notificationSearch"
+                           placeholder="通知内容・タスク名で検索">
+                </div>
+
+                <label class="notification-unread-filter">
+                    <input type="checkbox" id="notificationUnreadOnly">
+                    未読のみ表示
+                </label>
+
+                <button type="button" id="notificationFilterReset"
+                        class="notification-action-button">
+                    条件をリセット
+                </button>
+            </div>
+
+            <p id="notificationFilterResult" class="notification-filter-result"
+               aria-live="polite"></p>
+
             <div id="notificationPageList">
 
                 <%
@@ -164,7 +231,8 @@
                 %>
 
                 <div class="notification-item <%= isRead ? "read" : "unread" %>"
-                     data-notification-id="<%= notification.getNotificationId() %>">
+                     data-notification-id="<%= notification.getNotificationId() %>"
+                     data-category="<%= getNotificationCategory(type) %>">
 
                     <span class="notification-icon">
                         <%= icon %>
@@ -283,7 +351,8 @@
                             }
             %>
 
-                <div class="notification-item deadline-item">
+                <div class="notification-item deadline-item"
+                     data-category="deadline">
 
                     <span class="notification-icon">⏰</span>
 
@@ -363,6 +432,64 @@
 
     const unreadCount =
         document.getElementById("pageUnreadCount");
+
+    const categoryFilter =
+        document.getElementById("notificationCategoryFilter");
+    const searchInput =
+        document.getElementById("notificationSearch");
+    const unreadOnly =
+        document.getElementById("notificationUnreadOnly");
+    const resetFilterButton =
+        document.getElementById("notificationFilterReset");
+    const filterResult =
+        document.getElementById("notificationFilterResult");
+
+    // 選択された条件に合う通知だけを表示
+    function applyNotificationFilters() {
+        const category = categoryFilter.value;
+        const keyword = searchInput.value.trim().toLowerCase();
+        const onlyUnread = unreadOnly.checked;
+        const items = document.querySelectorAll(
+            "#notificationPageList .notification-item, .deadline-item"
+        );
+
+        let visibleCount = 0;
+
+        items.forEach(function (item) {
+            const itemCategory = item.dataset.category || "other";
+            const isUnread = item.classList.contains("unread");
+            const text = item.textContent.toLowerCase();
+
+            const categoryMatches =
+                category === "all" || itemCategory === category;
+            const keywordMatches =
+                keyword === "" || text.includes(keyword);
+            // 期限通知は既読状態を持たないため、未読のみでは表示しない
+            const unreadMatches = !onlyUnread || isUnread;
+
+            const visible =
+                categoryMatches && keywordMatches && unreadMatches;
+
+            item.hidden = !visible;
+            if (visible) visibleCount++;
+        });
+
+        filterResult.textContent =
+            visibleCount + "件の通知を表示しています。";
+    }
+
+    categoryFilter.addEventListener("change", applyNotificationFilters);
+    searchInput.addEventListener("input", applyNotificationFilters);
+    unreadOnly.addEventListener("change", applyNotificationFilters);
+
+    resetFilterButton.addEventListener("click", function () {
+        categoryFilter.value = "all";
+        searchInput.value = "";
+        unreadOnly.checked = false;
+        applyNotificationFilters();
+    });
+
+    applyNotificationFilters();
 
 
     // サーバーへ既読状態の変更を依頼
@@ -453,6 +580,7 @@
                 nextRead ? "既読" : "未読";
 
             refreshUnreadCount();
+            applyNotificationFilters();
 
         } catch (error) {
 
@@ -519,6 +647,7 @@
             });
 
             refreshUnreadCount();
+            applyNotificationFilters();
 
             alert("すべての通知を既読にしました。");
 

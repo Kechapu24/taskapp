@@ -97,6 +97,7 @@ if (dueDateSql != null) {
 %>
 
 <div class="task-card <%=deadlineClass%>"
+    data-task-id="<%=taskId%>"
 	onclick="showTaskDetail(
         'detail-<%=taskId%>',
         this
