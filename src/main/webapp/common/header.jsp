@@ -35,17 +35,19 @@
                   hidden>0</span>
         </button>
 
-<div class="notification-dropdown-header">
+<div class="notification-dropdown" id="notificationDropdown" hidden>
 
-    <strong>通知</strong>
+    <div class="notification-dropdown-header">
+        <strong>通知</strong>
+        <span id="notificationUnreadText">未読 0件</span>
+        <button type="button"
+                id="headerMarkAllRead"
+                class="notification-header-read-button">
+            すべて既読
+        </button>
+    </div>
 
-    <span id="notificationUnreadText">未読 0件</span>
-
-    <button type="button"
-            id="headerMarkAllRead"
-            class="notification-header-read-button">
-        すべて既読
-    </button>
+    <div class="notification-list" id="notificationList"></div>
 
 </div>
 
