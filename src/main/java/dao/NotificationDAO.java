@@ -18,7 +18,7 @@ public class NotificationDAO {
 		List<Notification> notifications = new ArrayList<>();
 
 		String sql = "SELECT n.notification_id, n.type, n.message, " +
-		        "t.task_name, p.project_name, n.created_at, n.is_read " +
+		        "n.task_id, t.task_name, p.project_name, n.created_at, n.is_read " +
 		        "FROM notification n " +
 		        "LEFT JOIN task t ON n.task_id = t.task_id " +
 		        "LEFT JOIN project p ON n.project_id = p.project_id " +
@@ -39,7 +39,8 @@ public class NotificationDAO {
 							rs.getString("task_name"),
 							rs.getString("project_name"),
 							rs.getTimestamp("created_at"),
-							rs.getBoolean("is_read")));
+							rs.getBoolean("is_read"),
+							(rs.getObject("task_id") == null ? null : rs.getInt("task_id")));
 				}
 			}
 		} catch (Exception e) {
