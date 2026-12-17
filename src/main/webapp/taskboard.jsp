@@ -81,6 +81,16 @@
 				taskFilter.setTagId(filterTagId);
 				taskFilter.setSort(sort);
 
+                // 通知から渡されたタスクIDが正しい数値の場合のみ絞り込む
+                String taskIdParam = request.getParameter("taskId");
+                if (taskIdParam != null && taskIdParam.matches("\\d+")) {
+                    try {
+                        taskFilter.setTaskId(Integer.valueOf(taskIdParam));
+                    } catch (NumberFormatException e) {
+                        // 不正な値は無視して通常のタスク一覧を表示
+                    }
+                }
+
 				TaskDAO taskDAO = new TaskDAO();
 				
 				List<Map<String, Object>> boardProjectOptions = taskDAO.getProjectOptionsForBoard(
