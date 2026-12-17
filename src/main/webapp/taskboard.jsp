@@ -575,7 +575,7 @@
                     const params = new URLSearchParams(window.location.search);
                     const taskId = params.get("taskId");
 
-                    if (!taskId || !/^\\d+$/.test(taskId)) {
+                    if (!taskId || !/^\d+$/.test(taskId)) {
                         return;
                     }
 
