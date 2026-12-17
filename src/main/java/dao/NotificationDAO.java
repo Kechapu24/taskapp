@@ -40,7 +40,7 @@ public class NotificationDAO {
 							rs.getString("project_name"),
 							rs.getTimestamp("created_at"),
 							rs.getBoolean("is_read"),
-							(rs.getObject("task_id") == null ? null : rs.getInt("task_id")));
+							(rs.getObject("task_id") == null ? null : rs.getInt("task_id"))));
 				}
 			}
 		} catch (Exception e) {
