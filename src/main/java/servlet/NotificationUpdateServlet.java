@@ -74,6 +74,7 @@ public class NotificationUpdateServlet extends HttpServlet {
                     .append("\"message\":\"").append(escape(n.getMessage())).append("\",")
                     .append("\"taskName\":\"").append(escape(n.getTaskName())).append("\",")
                     .append("\"projectName\":\"").append(escape(n.getProjectName())).append("\",")
+                    .append("\"taskId\":").append(n.getTaskId() == null ? "null" : n.getTaskId()).append(",")
                     .append("\"createdAt\":\"")
                     .append(escape(n.getCreatedAt() == null
                             ? "" : n.getCreatedAt().toString()))
