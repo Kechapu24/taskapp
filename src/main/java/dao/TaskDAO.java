@@ -15,6 +15,31 @@ import model.TaskFilter;
 import util.DBConnection;
 
 public class TaskDAO {
+	/**
+	 * 指定されたタスクIDが task テーブルに存在するか確認する。
+	 * 表示権限の判定とは分けて、削除済みかどうかを判別するために使用する。
+	 */
+	public boolean taskExists(int taskId) {
+
+		String sql = "SELECT 1 FROM task WHERE task_id = ?";
+
+		try (
+				Connection conn = DBConnection.getConnection();
+				PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+			stmt.setInt(1, taskId);
+
+			try (ResultSet rs = stmt.executeQuery()) {
+				return rs.next();
+			}
+
+		} catch (SQLException e) {
+			throw new RuntimeException(
+					"タスクの存在確認中にDBエラーが発生しました",
+					e);
+		}
+	}
+
 
 	/**
 	 * タスクボードに表示するタスクを取得する。
