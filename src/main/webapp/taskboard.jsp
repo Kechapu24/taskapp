@@ -83,15 +83,21 @@
 
                 // 通知から渡されたタスクIDが正しい数値の場合のみ絞り込む
                 String taskIdParam = request.getParameter("taskId");
+                Integer notificationTaskId = null;
                 if (taskIdParam != null && taskIdParam.matches("\\d+")) {
                     try {
-                        taskFilter.setTaskId(Integer.valueOf(taskIdParam));
+                        notificationTaskId = Integer.valueOf(taskIdParam);
+                        taskFilter.setTaskId(notificationTaskId);
                     } catch (NumberFormatException e) {
                         // 不正な値は無視して通常のタスク一覧を表示
                     }
                 }
 
 				TaskDAO taskDAO = new TaskDAO();
+
+                // タスクIDが存在しない場合は、削除済みとして画面側に伝える
+                boolean notificationTaskDeleted = notificationTaskId != null
+                        && !taskDAO.taskExists(notificationTaskId);
 				
 				List<Map<String, Object>> boardProjectOptions = taskDAO.getProjectOptionsForBoard(
 					        loginUserId, activeOrgId);
@@ -586,8 +592,10 @@
                     if (!card) {
                         const panelContent = document.getElementById("panelContent");
                         if (panelContent) {
-                            panelContent.textContent =
-                                "指定されたタスクが見つからないか、表示する権限がありません。";
+                            const taskWasDeleted = <%= notificationTaskDeleted %>;
+                            panelContent.textContent = taskWasDeleted
+                                ? "このタスクは削除されているため、表示できません。"
+                                : "指定されたタスクが見つからないか、表示する権限がありません。";
                         }
                         return;
                     }
