@@ -569,6 +569,34 @@
 				}
 			</script>
 
+            <script>
+                // 通知から遷移した場合、指定されたタスクの詳細を自動表示
+                document.addEventListener("DOMContentLoaded", function () {
+                    const params = new URLSearchParams(window.location.search);
+                    const taskId = params.get("taskId");
+
+                    if (!taskId || !/^\\d+$/.test(taskId)) {
+                        return;
+                    }
+
+                    const card = document.querySelector(
+                        '.task-card[data-task-id="' + taskId + '"]'
+                    );
+
+                    if (!card) {
+                        const panelContent = document.getElementById("panelContent");
+                        if (panelContent) {
+                            panelContent.textContent =
+                                "指定されたタスクが見つからないか、表示する権限がありません。";
+                        }
+                        return;
+                    }
+
+                    showTaskDetail("detail-" + taskId, card);
+                    card.scrollIntoView({ behavior: "smooth", block: "center" });
+                });
+            </script>
+
 			<script>
 				function openTagFilter() {
 
